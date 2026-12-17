@@ -171,6 +171,30 @@
   .stat b { display:block; font:600 22px "Prompt"; }
   .stat span { font-size:13px; color:var(--mute); }
 
+  /* event picker */
+  .ev-search { display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:0 12px; max-width:420px; margin:0 auto 16px; }
+  .ev-search input { flex:1; border:0; outline:none; font:inherit; padding:11px 0; background:transparent; }
+  .ev-search:focus-within { border-color:var(--acc); box-shadow:0 0 0 3px var(--acc-soft); }
+  .events { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px; }
+  .ev { border:0; padding:0; text-align:left; background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); overflow:hidden; cursor:pointer; display:flex; flex-direction:column; transition:transform .15s, box-shadow .15s; }
+  .ev:hover { transform:translateY(-2px); box-shadow:0 2px 4px rgba(27,31,59,.05), 0 14px 32px rgba(27,31,59,.10); }
+  .ev:focus-visible { outline:3px solid #8fb5ee; outline-offset:2px; }
+  .ev-cover { aspect-ratio:16/9; background:linear-gradient(135deg,var(--acc-soft),#f4f6f9); display:grid; place-items:center; color:#9db8e3; overflow:hidden; }
+  .ev-cover img { width:100%; height:100%; object-fit:cover; display:block; }
+  .ev-cover svg { width:40px; height:40px; }
+  .ev-body { padding:12px 14px 14px; display:flex; align-items:center; gap:10px; }
+  .ev-body div { flex:1; min-width:0; }
+  .ev-body b { display:block; font:500 16px/1.35 "Prompt"; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .ev-body span { font-size:13px; color:var(--mute); }
+  .ev-body .go { width:34px; height:34px; border-radius:50%; background:var(--acc-soft); color:var(--acc); display:grid; place-items:center; flex:none; }
+  .ev.skel-ev { pointer-events:none; }
+  .ev.skel-ev .ev-cover, .ev.skel-ev .ev-body b, .ev.skel-ev .ev-body span { background:linear-gradient(90deg,#eceef6 25%,#f6f7fb 50%,#eceef6 75%); background-size:200% 100%; animation:sh 1.2s infinite; color:transparent; border-radius:6px; }
+  .evbar { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+  .evbar .btn { padding:8px 14px; font-size:14px; }
+  .ev-chip { display:inline-flex; align-items:center; gap:6px; background:var(--acc-soft); color:var(--acc-dark); border-radius:999px; padding:5px 14px; font:500 14px "Prompt"; max-width:100%; }
+  .ev-chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .field select { font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#f8fafc; width:100%; }
+
   footer { text-align:center; font-size:13px; color:var(--mute); padding:8px 16px 32px; }
 
   @media (max-width:560px) {
@@ -188,6 +212,10 @@
     .lb-nav { display:none; }
     .row .btn { flex:1 1 auto; padding:10px 14px; font-size:15px; }
     .row #btn-wipe { margin-left:0 !important; }
+    .events { grid-template-columns:1fr 1fr; gap:10px; }
+    .ev-body { padding:10px; }
+    .ev-body b { font-size:14px; }
+    .ev-body .go { display:none; }
   }
   @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 </style>
@@ -216,14 +244,29 @@
     <a class="brand-logo" href="#" aria-label="9KIT Studio หน้าแรก"><img src="assets/logo.png" alt="9KIT Studio" width="695" height="120"></a>
     <div class="brand"><b>ค้นหารูปของฉัน</b><span id="event-name">หารูปตัวเองในงานด้วยใบหน้า</span></div>
     <button class="icon-btn" id="nav-admin" title="ผู้ดูแลระบบ"><svg class="i"><use href="#i-gear"/></svg><span class="lbl">แอดมิน</span></button>
-    <button class="icon-btn" id="nav-search" hidden><svg class="i"><use href="#i-search"/></svg><span class="lbl">กลับไปค้นหา</span></button>
+    <button class="icon-btn" id="nav-search" hidden><svg class="i"><use href="#i-search"/></svg><span class="lbl">กลับหน้าแรก</span></button>
   </div>
 </header>
 
 <main>
+  <!-- ======================= HOME: pick an event ======================= -->
+  <section id="view-home" hidden>
+    <div class="hero">
+      <h1>เลือกงานที่คุณไปร่วม</h1>
+      <p>เลือกงานหรือกิจกรรมก่อน แล้วถ่ายรูปหน้าตัวเอง ระบบจะค้นเฉพาะรูปในงานนั้น เร็วและแม่นกว่า</p>
+    </div>
+    <label class="ev-search" id="ev-search" hidden><svg class="i mute"><use href="#i-search"/></svg><input id="ev-q" type="search" placeholder="พิมพ์ชื่องานเพื่อค้นหา" autocomplete="off"></label>
+    <div class="events" id="events"></div>
+    <div class="empty" id="ev-empty" hidden></div>
+  </section>
+
   <!-- ======================= SEARCH ======================= -->
-  <section id="view-search">
+  <section id="view-search" hidden>
+    <div class="evbar" id="evbar">
+      <button class="btn line" id="btn-change-event"><svg class="i"><use href="#i-l"/></svg>เลือกงานอื่น</button>
+    </div>
     <div class="hero" id="hero">
+      <div style="margin-bottom:10px"><span class="ev-chip"><svg class="i" style="width:16px;height:16px"><use href="#i-img"/></svg><span id="ev-title"></span></span></div>
       <h1>หารูปของคุณในงาน<br>ได้ในไม่กี่วินาที</h1>
       <p>ถ่ายหรือเลือกรูปหน้าตัวเอง 1 รูป ระบบจะคัดเฉพาะรูปที่มีคุณมาให้ทันที</p>
       <div class="steps"><span><b>1</b> ถ่ายรูปหน้า</span><span><b>2</b> ระบบค้นหา</span><span><b>3</b> เลือกดาวน์โหลด</span></div>
@@ -286,18 +329,22 @@
   <section id="view-admin" hidden>
     <div class="card">
       <div class="card-h"><h2>ดึงรูปจาก Google Drive</h2></div>
-      <p class="mute small" style="margin-top:-6px">อัปโหลดรูปงานเข้าโฟลเดอร์ Drive ที่แชร์แบบ <b>“ทุกคนที่มีลิงก์ดูได้”</b> แล้วกดซิงก์ ระบบจะดึงเฉพาะรูปใหม่ที่ยังไม่เคยประมวลผล (รวมโฟลเดอร์ย่อย) · รูปจะแสดงจาก Drive โดยตรง ไม่กินพื้นที่เว็บ</p>
-      <div class="field"><label for="drv-folder">ลิงก์หรือ ID โฟลเดอร์</label><input id="drv-folder" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off"></div>
+      <p class="mute small" style="margin-top:-6px">โฟลเดอร์หลักใน Drive (แชร์แบบ <b>“ทุกคนที่มีลิงก์ดูได้”</b>) ให้สร้าง<b>โฟลเดอร์ย่อย 1 โฟลเดอร์ต่อ 1 งาน</b> ตั้งชื่อโฟลเดอร์เป็นชื่องาน แล้วอัปรูปของงานนั้นลงไป · หน้าแรกจะแสดงรายชื่องานตามโฟลเดอร์ย่อยให้คนเลือกอัตโนมัติ</p>
+      <div class="field"><label for="drv-folder">ลิงก์หรือ ID โฟลเดอร์หลัก</label><input id="drv-folder" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off"></div>
       <div class="field"><label for="drv-key">Google API key</label><input id="drv-key" placeholder="AIza..." autocomplete="off"></div>
+      <div class="field"><label for="adm-event">งานที่จะจัดการ</label>
+        <div class="row" style="flex-wrap:nowrap"><select id="adm-event"><option value="">— กดโหลดรายชื่องาน —</option></select><button class="btn line" id="btn-load-events" style="white-space:nowrap;padding:10px 14px">โหลดรายชื่องาน</button></div>
+      </div>
       <div class="row">
-        <button class="btn" id="btn-drive-sync">ซิงก์รูปจาก Drive</button>
+        <button class="btn" id="btn-drive-sync">ซิงก์รูปของงานนี้</button>
         <button class="btn line" id="btn-drive-stop" hidden>หยุด</button>
+        <button class="btn line" id="btn-copy-link" style="margin-left:auto">คัดลอกลิงก์งานนี้</button>
       </div>
       <div class="loadbox" id="drv-box" hidden><span id="drv-msg"></span><div class="track"><i id="drv-bar"></i></div></div>
-      <div class="tip" style="background:var(--acc-soft);color:var(--acc-dark)"><svg class="i"><use href="#i-info"/></svg><span>ซิงก์เสร็จแล้ว กด <b>ส่งออก index.json</b> ด้านล่าง แล้วอัปโหลดไฟล์นั้นเข้าโฟลเดอร์ Drive เดียวกัน หน้าค้นหาของทุกคนจะเห็นรูปใหม่ทันที (ระบบใช้ index.json ที่ใหม่ที่สุดเสมอ)</span></div>
+      <div class="tip" style="background:var(--acc-soft);color:var(--acc-dark)"><svg class="i"><use href="#i-info"/></svg><span>ซิงก์เสร็จแล้ว กด <b>ส่งออก index.json</b> ด้านล่าง แล้วอัปโหลดไฟล์นั้นเข้า<b>โฟลเดอร์ของงานนั้น</b> คนที่เลือกงานนี้จะค้นเจอรูปใหม่ทันที (ระบบใช้ index.json ที่ใหม่ที่สุดในโฟลเดอร์เสมอ) · ลิงก์งานใช้ทำ QR ติดหน้างานได้ คนสแกนจะเข้างานนั้นตรง ๆ</span></div>
     </div>
     <div class="card">
-      <div class="card-h"><h2>คลังรูปกิจกรรม</h2></div>
+      <div class="card-h"><h2>คลังรูปของงาน <span class="mute" id="adm-ev-name" style="font-weight:500"></span></h2></div>
       <div class="stat"><div><b id="st-photos">0</b><span>รูป</span></div><div><b id="st-faces">0</b><span>ใบหน้า</span></div><div><b id="st-avg">0</b><span>หน้าเฉลี่ย/รูป</span></div></div>
       <label class="drop" id="drop-gallery">
         <div style="color:var(--acc)"><svg class="i" style="width:34px;height:34px"><use href="#i-img"/></svg></div>
@@ -309,7 +356,7 @@
       <div class="row" style="margin-top:14px">
         <label class="btn soft">นำเข้า index.json<input type="file" id="import-file" accept=".json" hidden></label>
         <button class="btn soft" id="btn-export">ส่งออก index.json</button>
-        <button class="btn line" id="btn-wipe" style="margin-left:auto;color:var(--bad)">ลบคลังทั้งหมด</button>
+        <button class="btn line" id="btn-wipe" style="margin-left:auto;color:var(--bad)">ลบคลังของงานนี้</button>
       </div>
       <p class="mute small" style="margin:12px 0 0">ข้อมูลเก็บในเบราว์เซอร์นี้ (IndexedDB) · ถ้ามีรูปหลักพัน ใช้ <code>tools/build_index.py</code> บนคอมที่มี GPU แล้วนำเข้า JSON จะเร็วกว่ามาก</p>
     </div>
@@ -363,14 +410,15 @@
 <script src="config.js"></script>
 <script>
 /* ================= config ================= */
-const CFG = Object.assign({ EVENT_NAME: '', MODEL_BASE: 'models/', DRIVE_FOLDER_ID: '', DRIVE_API_KEY: '', INDEX_URL: '' }, window.APP_CONFIG || {});
+const CFG = Object.assign({ EVENT_NAME: '', MODEL_BASE: 'models/', DRIVE_FOLDER_ID: '', DRIVE_API_KEY: '', INDEX_URL: '', EVENTS: null }, window.APP_CONFIG || {});
 const MB = CFG.MODEL_BASE;
 const MODELS = {
   // rec: int8 (~44 MB) if present, otherwise the full fp32 model (~166 MB)
   search: { det: MB + 'det_500m.onnx', rec: [MB + 'w600k_r50_int8.onnx', MB + 'w600k_r50.onnx'] },  // small fast detector for selfies
   admin:  { det: MB + 'det_10g.onnx',  rec: [MB + 'w600k_r50_int8.onnx', MB + 'w600k_r50.onnx'] },  // big detector finds small faces in group photos
 };
-if (CFG.EVENT_NAME) document.getElementById('event-name').textContent = CFG.EVENT_NAME;
+const SITE_SUB = CFG.EVENT_NAME || document.getElementById('event-name').textContent;
+document.getElementById('event-name').textContent = SITE_SUB;
 const GALLERY_MAX_SIDE = 1600, SELFIE_MAX_SIDE = 1024, THUMB_MAX_SIDE = 1280;
 const HIGH_CONF = 0.55;          // badge "ตรงมาก"
 const ANGLES = [
@@ -446,7 +494,7 @@ async function tx(mode, fn) {
 }
 const allPhotos = () => tx('readonly', s => s.getAll());
 const putPhoto = (p) => tx('readwrite', s => s.put(p));
-const wipe = () => tx('readwrite', s => s.clear());
+const delPhotos = (ids) => tx('readwrite', s => { for (const id of ids) s.delete(id); });
 const toB64 = (f32) => { const b = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
 const fromB64 = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Float32Array(u.buffer); };
 // index.json stores embeddings as int8 (512 bytes/face instead of 2 KB); cosine similarity changes by < 0.002
@@ -524,36 +572,139 @@ function setImg(img, p, big) {
   img.onerror = p.driveId ? () => { img.onerror = null; img.src = driveThumb2(p.driveId, big ? 1600 : 480); } : null;
 }
 
-/* ================= shared index (index.json on the site or in the Drive folder) ================= */
-let remotePhotos = [];
+/* ================= events = sub-folders of the main Drive folder ================= */
+const FOLDER_MIME = 'application/vnd.google-apps.folder';
+const validId = (s) => /^[\w-]{10,}$/.test(s || '');
+let events = null;          // [{id, name, date}] newest first
+let singleEvent = false;    // main folder has no sub-folders: the whole folder is one event
+async function loadEvents(force) {
+  if (events && !force) return events;
+  if (Array.isArray(CFG.EVENTS) && CFG.EVENTS.length) {        // optional fixed list in config.js
+    return events = CFG.EVENTS.map(e => ({ id: parseFolderId(e.folder), name: e.name, date: e.date || '' })).filter(e => validId(e.id));
+  }
+  if (!drive.folder || !drive.key) throw new Error('ยังไม่ได้ตั้งค่าโฟลเดอร์ Drive');
+  const q = `'${drive.folder}' in parents and mimeType='${FOLDER_MIME}' and trashed=false`;
+  const j = await driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${drive.key}&orderBy=createdTime desc&pageSize=500&fields=files(id,name,createdTime)${ALL_DRIVES}`);
+  const list = (j.files || []).map(f => ({ id: f.id, name: f.name, date: f.createdTime }));
+  singleEvent = !list.length;
+  if (singleEvent) list.push({ id: drive.folder, name: CFG.EVENT_NAME || 'รูปในงาน', date: '' });   // older layout: photos straight in the main folder
+  return events = list;
+}
+async function eventById(id) {
+  const ev = (events || []).find(e => e.id === id);
+  if (ev) return ev;
+  try { const j = await driveJson(`${DAPI}/${id}?key=${drive.key}&fields=name,createdTime&supportsAllDrives=true`); return { id, name: j.name, date: j.createdTime }; }
+  catch (e) { return { id, name: 'งานนี้', date: '', err: e.message }; }
+}
+/** cover photo: an image whose name starts with "cover", otherwise the first image by name */
+const coverCache = new Map();
+function eventCover(ev) {
+  if (!coverCache.has(ev.id)) coverCache.set(ev.id, (async () => {
+    const q = `'${ev.id}' in parents and mimeType contains 'image/' and trashed=false`;
+    const j = await driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${drive.key}&orderBy=name&pageSize=50&fields=files(id,name)${ALL_DRIVES}`);
+    const f = j.files || []; return (f.find(x => /^cover/i.test(x.name)) || f[0] || {}).id || null;
+  })().catch(() => null));
+  return coverCache.get(ev.id);
+}
+const fmtDate = (d) => d ? new Date(d).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
+/* ================= shared index: newest index.json inside the event folder ================= */
 function parseIndex(j, prefix) {
   return (j.photos || []).map((p, i) => ({
     id: prefix + i, name: p.name, driveId: p.driveId || null, url: p.url || null,
     faces: p.faces.map(x => ({ box: x.box, emb: unpackEmb(x) })),
   }));
 }
-async function loadRemoteIndex() {
-  let url = CFG.INDEX_URL;
-  if (!url) return;
-  try {
-    if (url === 'drive') {
-      if (!drive.folder || !drive.key) return;
-      const q = `'${drive.folder}' in parents and name='index.json' and trashed=false`;
-      const j = await driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${drive.key}&orderBy=modifiedTime desc&fields=files(id,modifiedTime)${ALL_DRIVES}`);
-      if (!j.files || !j.files.length) return;
-      url = driveMedia(j.files[0].id);      // newest index.json wins
-    }
-    const r = await fetch(url, { cache: 'no-cache' });
-    if (!r.ok) return;
-    remotePhotos = parseIndex(await r.json(), 'r');
-  } catch (e) { console.warn('โหลด index ไม่สำเร็จ', e); }
+const remoteCache = new Map();
+function remoteIndex(evId) {
+  if (!remoteCache.has(evId)) remoteCache.set(evId, (async () => {
+    let url = CFG.INDEX_URL;
+    if (!url) return [];
+    try {
+      if (url === 'drive') {
+        if (!drive.key) return [];
+        const q = `'${evId}' in parents and name='index.json' and trashed=false`;
+        const j = await driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${drive.key}&orderBy=modifiedTime desc&fields=files(id,modifiedTime)${ALL_DRIVES}`);
+        if (!j.files || !j.files.length) return [];
+        url = driveMedia(j.files[0].id);      // newest index.json wins
+      } else if (!singleEvent) return [];       // a fixed INDEX_URL only makes sense for a single event
+      const r = await fetch(url, { cache: 'no-cache' });
+      return r.ok ? parseIndex(await r.json(), `r:${evId}:`) : [];
+    } catch (e) { console.warn('โหลด index ไม่สำเร็จ', e); remoteCache.delete(evId); return []; }
+  })());
+  return remoteCache.get(evId);
 }
-const remoteReady = loadRemoteIndex();
-/** everything searchable: shared index + this browser's own library (local copy wins on the same Drive file) */
+const photoEvent = (p) => p.event || drive.folder;      // photos stored before events existed belong to the main folder
+/** everything searchable in the current event: shared index + this browser's own library (local copy wins on the same Drive file) */
 async function galleryPhotos() {
-  await remoteReady;
-  const local = await allPhotos(), localDrive = new Set(local.map(p => p.driveId).filter(Boolean));
-  return [...remotePhotos.filter(p => !p.driveId || !localDrive.has(p.driveId)), ...local];
+  if (!currentEvent) return [];
+  const evId = currentEvent.id, remote = await remoteIndex(evId);
+  const local = (await allPhotos()).filter(p => photoEvent(p) === evId), localDrive = new Set(local.map(p => p.driveId).filter(Boolean));
+  return [...remote.filter(p => !p.driveId || !localDrive.has(p.driveId)), ...local];
+}
+
+/* ================= home: event picker ================= */
+let currentEvent = null;
+async function renderHome() {
+  const box = $('events'), empty = $('ev-empty');
+  show(empty, false);
+  if (!events) box.innerHTML = '<div class="ev skel-ev"><div class="ev-cover"></div><div class="ev-body"><div><b>กำลังโหลด</b><span>วันที่</span></div></div></div>'.repeat(4);
+  let list;
+  try { list = await loadEvents(); }
+  catch (e) {
+    box.innerHTML = '';
+    empty.innerHTML = `<div class="ic"><svg><use href="#i-info"/></svg></div><b>โหลดรายชื่องานไม่สำเร็จ</b>${e.message.replace(/[<>&]/g, '')}`;
+    return show(empty);
+  }
+  if (location.hash.startsWith('#e/') || location.hash === '#admin') return;    // user moved on while loading
+  if (list.length === 1) return location.replace('#e/' + list[0].id);           // only one event: go straight in
+  if (!list.length) {
+    box.innerHTML = '';
+    empty.innerHTML = '<div class="ic"><svg><use href="#i-img"/></svg></div><b>ยังไม่มีงาน</b>ผู้จัดงานยังไม่ได้เพิ่มรูป ลองกลับมาใหม่ภายหลัง';
+    return show(empty);
+  }
+  show('ev-search', list.length > 6);
+  drawEvents();
+}
+function drawEvents() {
+  const q = $('ev-q').value.trim().toLowerCase(), box = $('events');
+  const list = (events || []).filter(e => !q || e.name.toLowerCase().includes(q));
+  box.innerHTML = '';
+  for (const ev of list) {
+    const b = document.createElement('button'); b.className = 'ev';
+    b.innerHTML = '<div class="ev-cover"><svg><use href="#i-img"/></svg></div><div class="ev-body"><div><b></b><span></span></div><span class="go"><svg class="i"><use href="#i-r"/></svg></span></div>';
+    b.querySelector('b').textContent = ev.name;
+    b.querySelector('.ev-body span').textContent = fmtDate(ev.date);
+    b.onclick = () => location.hash = 'e/' + ev.id;
+    eventCover(ev).then(id => {
+      if (!id) return;
+      const img = document.createElement('img'); img.alt = ''; img.referrerPolicy = 'no-referrer';   // not lazy: it loads before being attached
+      img.onerror = () => { img.onerror = () => img.remove(); img.src = driveThumb2(id, 640); };   // keep the placeholder icon if both hosts fail
+      img.onload = () => b.querySelector('.ev-cover').replaceChildren(img);
+      img.src = driveThumb(id, 640);
+    });
+    box.append(b);
+  }
+  const empty = $('ev-empty');
+  empty.innerHTML = '<div class="ic"><svg><use href="#i-search"/></svg></div><b>ไม่พบงานที่ค้นหา</b>ลองพิมพ์ชื่องานสั้นลง';
+  show(empty, !list.length);
+}
+$('ev-q').oninput = drawEvents;
+$('btn-change-event').onclick = () => location.hash = '';
+
+async function enterEvent(id) {
+  if (currentEvent && currentEvent.id === id) return;
+  currentEvent = { id, name: '' };
+  selected.clear(); lastScores = [];
+  $('ev-title').textContent = 'กำลังโหลด...';
+  remoteIndex(id);                                   // start downloading this event's index right away
+  const ev = await eventById(id);
+  if (!currentEvent || currentEvent.id !== id) return;
+  currentEvent = ev;
+  $('ev-title').textContent = ev.name; $('event-name').textContent = ev.name;
+  document.title = `${ev.name} | ค้นหารูปของฉัน`;
+  if (ev.err) toast('เปิดงานนี้ไม่ได้: ' + ev.err, 'warn', 5000);
+  if (queries.length) runSearch(); else show('card-results', false);   // keep the user's face: switching events re-runs the search
 }
 
 /* ================= consent ================= */
@@ -830,31 +981,65 @@ async function runIndex(items, ui, load, record) {
   } catch (err) { toast('ผิดพลาด: ' + err.message, 'warn', 5000); }
   show(box, false); renderLibrary();
 }
+/* --- admin: which event is being managed --- */
+const admEvent = () => $('adm-event').value;
+const admEventName = () => { const o = $('adm-event').selectedOptions[0]; return o && o.value ? o.textContent : ''; };
+function needAdmEvent() { if (admEvent()) return true; toast('เลือกงานก่อน (กด “โหลดรายชื่องาน”)', 'warn'); return false; }
+async function fillAdminEvents(force) {
+  const sel = $('adm-event'), keep = sel.value || localStorage.getItem('admin-event') || (currentEvent && currentEvent.id) || '';
+  try {
+    const list = await loadEvents(force);
+    sel.innerHTML = '';
+    if (!list.length) sel.innerHTML = '<option value="">— ยังไม่มีโฟลเดอร์งาน —</option>';
+    for (const ev of list) { const o = document.createElement('option'); o.value = ev.id; o.textContent = ev.name; sel.append(o); }
+    if (list.some(e => e.id === keep)) sel.value = keep;
+    if (singleEvent && list.length) toast('โฟลเดอร์หลักยังไม่มีโฟลเดอร์ย่อย จึงใช้ทั้งโฟลเดอร์เป็น 1 งาน', '', 4500);
+  } catch (e) { toast(e.message, 'warn', 5000); }
+  renderLibrary();
+}
+$('adm-event').onchange = () => { localStorage.setItem('admin-event', admEvent()); renderLibrary(); };
+$('btn-load-events').onclick = () => {
+  const folder = parseFolderId($('drv-folder').value), key = $('drv-key').value.trim();
+  if (!folder || !key) return toast('ใส่ลิงก์โฟลเดอร์หลักและ API key ก่อน', 'warn');
+  localStorage.setItem('drive-folder', folder); localStorage.setItem('drive-key', key);
+  events = null; remoteCache.clear(); coverCache.clear();
+  fillAdminEvents(true);
+};
+$('btn-copy-link').onclick = async () => {
+  if (!needAdmEvent()) return;
+  const url = location.origin + location.pathname + '#e/' + admEvent();
+  try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์แล้ว · นำไปทำ QR ติดหน้างานได้', 'ok', 3500); }
+  catch { prompt('คัดลอกลิงก์นี้', url); }
+};
+
 function indexFiles(files) {
-  files = files.filter(f => f.type.startsWith('image/')); if (!files.length) return;
-  return runIndex(files, 'idx', async f => f, async (f, bmp) => ({ name: f.name, thumb: await thumbBlob(bmp) }));
+  files = files.filter(f => f.type.startsWith('image/')); if (!files.length || !needAdmEvent()) return;
+  const ev = admEvent();
+  return runIndex(files, 'idx', async f => f, async (f, bmp) => ({ name: f.name, event: ev, thumb: await thumbBlob(bmp) }));
 }
 
-/* --- Drive sync --- */
+/* --- Drive sync (only the selected event's folder) --- */
 $('drv-folder').value = localStorage.getItem('drive-folder') || CFG.DRIVE_FOLDER_ID;
 $('drv-key').value = localStorage.getItem('drive-key') || CFG.DRIVE_API_KEY;
 $('btn-drive-sync').onclick = async () => {
-  const folder = parseFolderId($('drv-folder').value), key = $('drv-key').value.trim();
-  if (!folder || !key) return toast('ใส่ลิงก์โฟลเดอร์และ API key ก่อน', 'warn');
-  localStorage.setItem('drive-folder', folder); localStorage.setItem('drive-key', key);
+  const key = $('drv-key').value.trim();
+  if (!key) return toast('ใส่ API key ก่อน', 'warn');
+  if (!needAdmEvent()) return;
+  const folder = admEvent();
+  localStorage.setItem('drive-key', key);
   const btn = $('btn-drive-sync'); btn.disabled = true; show('btn-drive-stop');
   try {
     show('drv-box'); $('drv-bar').style.width = '0';
     const files = await driveList(folder, key, (path, n) => $('drv-msg').textContent = `กำลังอ่านรายชื่อไฟล์ ${path} (${n} รูป)`);
-    const have = new Set((await allPhotos()).map(p => p.driveId).filter(Boolean));
+    const have = new Set((await allPhotos()).filter(p => photoEvent(p) === folder).map(p => p.driveId).filter(Boolean));
     const todo = files.filter(f => !have.has(f.id));
-    if (!files.length) toast('ไม่พบรูป JPG/PNG/WebP ในโฟลเดอร์นี้', 'warn', 4000);
+    if (!files.length) toast('ไม่พบรูป JPG/PNG/WebP ในโฟลเดอร์ของงานนี้', 'warn', 4000);
     else if (!todo.length) toast(`รูปทั้ง ${files.length} รูปประมวลผลครบแล้ว`, 'ok');
     else {
       toast(`พบรูปใหม่ ${todo.length} จาก ${files.length} รูป`);
       await runIndex(todo, 'drv',
         async f => { const r = await fetch(driveMedia(f.id, key)); if (!r.ok) throw new Error(driveErr(r.status, await r.json().catch(() => ({})))); return r.blob(); },
-        async f => ({ name: f.name, driveId: f.id }));
+        async f => ({ name: f.name, driveId: f.id, event: folder }));
     }
   } catch (err) { toast(err.message, 'warn', 6000); }
   show('drv-box', false); btn.disabled = false; show('btn-drive-stop', false);
@@ -865,8 +1050,10 @@ for (const ev of ['dragover', 'dragleave', 'drop']) $('drop-gallery').addEventLi
   e.preventDefault(); $('drop-gallery').classList.toggle('drag', ev === 'dragover');
   if (ev === 'drop') indexFiles([...e.dataTransfer.files]);
 });
+const eventPhotos = async () => (await allPhotos()).filter(p => photoEvent(p) === admEvent());
 async function renderLibrary() {
-  const photos = await allPhotos(), faces = photos.reduce((a, p) => a + p.faces.length, 0);
+  $('adm-ev-name').textContent = admEventName() ? '· ' + admEventName() : '';
+  const photos = admEvent() ? await eventPhotos() : [], faces = photos.reduce((a, p) => a + p.faces.length, 0);
   $('st-photos').textContent = photos.length.toLocaleString(); $('st-faces').textContent = faces.toLocaleString();
   $('st-avg').textContent = photos.length ? (faces / photos.length).toFixed(1) : '0';
   $('lib-note').textContent = photos.length > 60 ? 'แสดง 60 รูปล่าสุด' : '';
@@ -875,29 +1062,39 @@ async function renderLibrary() {
   show('lib-empty', !photos.length);
 }
 $('btn-export').onclick = async () => {
-  const photos = await allPhotos();
-  if (!photos.length) return toast('คลังยังว่างอยู่', 'warn');
-  const out = { format: 'face-index/2', model: 'w600k_r50', photos: photos.map(p => ({ name: p.name, driveId: p.driveId || undefined, url: p.url || undefined, faces: p.faces.map(f => ({ box: f.box, e8: packEmb(f.emb) })) })) };
+  if (!needAdmEvent()) return;
+  const photos = await eventPhotos();
+  if (!photos.length) return toast('คลังของงานนี้ยังว่างอยู่', 'warn');
+  const out = { format: 'face-index/2', model: 'w600k_r50', event: admEventName(), photos: photos.map(p => ({ name: p.name, driveId: p.driveId || undefined, url: p.url || undefined, faces: p.faces.map(f => ({ box: f.box, e8: packEmb(f.emb) })) })) };
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' })); a.download = 'index.json'; a.click();
+  toast(`อัปโหลด index.json นี้เข้าโฟลเดอร์ “${admEventName()}” ใน Drive`, 'ok', 6000);
 };
 $('import-file').onchange = async (e) => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !needAdmEvent()) return;
   try {
-    const j = JSON.parse(await f.text()); let n = 0;
+    const j = JSON.parse(await f.text()), ev = admEvent(); let n = 0;
     for (const p of j.photos) {
-      await putPhoto({ name: p.name, driveId: p.driveId || undefined, url: p.driveId ? undefined : (p.url || 'photos/' + p.name), faces: p.faces.map(x => ({ box: x.box, emb: unpackEmb(x) })) }); n++;
+      await putPhoto({ name: p.name, event: ev, driveId: p.driveId || undefined, url: p.driveId ? undefined : (p.url || 'photos/' + p.name), faces: p.faces.map(x => ({ box: x.box, emb: unpackEmb(x) })) }); n++;
     }
-    toast(`นำเข้า ${n} รูปแล้ว`, 'ok'); renderLibrary();
+    toast(`นำเข้า ${n} รูปเข้างาน “${admEventName()}” แล้ว`, 'ok'); renderLibrary();
   } catch (err) { toast('ไฟล์ไม่ถูกต้อง: ' + err.message, 'warn', 4000); }
 };
-$('btn-wipe').onclick = async () => { if (confirm('ลบรูปและข้อมูลใบหน้าทั้งหมดในคลังนี้? กู้คืนไม่ได้')) { await wipe(); srcCache.clear(); renderLibrary(); toast('ลบคลังแล้ว'); } };
+$('btn-wipe').onclick = async () => {
+  if (!needAdmEvent()) return;
+  if (!confirm(`ลบรูปและข้อมูลใบหน้าของงาน “${admEventName()}” ในเบราว์เซอร์นี้? (รูปใน Drive ไม่ถูกลบ)`)) return;
+  await delPhotos((await eventPhotos()).map(p => p.id)); srcCache.clear(); renderLibrary(); toast('ลบคลังของงานนี้แล้ว');
+};
 
 /* ================= routing ================= */
 function route() {
-  const admin = location.hash === '#admin';
-  show('view-search', !admin); show('view-admin', admin);
-  show('nav-admin', !admin); show('nav-search', admin);
-  if (admin) { renderLibrary(); if (stream) closeCam(); }
+  const h = location.hash, m = h.match(/^#e\/([\w-]+)$/);
+  const v = h === '#admin' ? 'admin' : m && validId(m[1]) ? 'search' : 'home';
+  show('view-home', v === 'home'); show('view-search', v === 'search'); show('view-admin', v === 'admin');
+  show('nav-admin', v !== 'admin'); show('nav-search', v === 'admin');
+  if (v !== 'search') { if (stream) closeCam(); closeLb(); $('event-name').textContent = SITE_SUB; document.title = 'ค้นหารูปของฉัน | 9KIT Studio'; }
+  if (v === 'home') renderHome();
+  if (v === 'search') { enterEvent(m[1]); if (currentEvent && currentEvent.name) $('event-name').textContent = currentEvent.name; }
+  if (v === 'admin') fillAdminEvents();
   updateDock(); scrollTo(0, 0);
 }
 $('nav-admin').onclick = () => location.hash = 'admin';
