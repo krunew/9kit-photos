@@ -193,6 +193,13 @@
   .evbar .btn { padding:8px 14px; font-size:14px; }
   .ev-chip { display:inline-flex; align-items:center; gap:6px; background:var(--acc-soft); color:var(--acc-dark); border-radius:999px; padding:5px 14px; font:500 14px "Prompt"; max-width:100%; }
   .ev-chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cover-row { display:grid; grid-template-columns:240px 1fr; gap:18px; align-items:center; }
+  .cover-prev { border-radius:12px; }
+  .cover-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:8px; margin-top:14px; max-height:440px; overflow:auto; padding:2px; }
+  .cover-grid button { border:0; padding:0; border-radius:10px; overflow:hidden; aspect-ratio:16/9; background:#e9ebf5; cursor:pointer; position:relative; }
+  .cover-grid img { width:100%; height:100%; object-fit:cover; display:block; }
+  .cover-grid button.sel { outline:3px solid var(--acc); outline-offset:-3px; }
+  .cover-grid button.sel::after { content:"✓"; position:absolute; top:4px; right:4px; width:22px; height:22px; border-radius:50%; background:var(--acc); color:#fff; font-size:13px; display:grid; place-items:center; }
   .field select { font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#f8fafc; width:100%; }
 
   footer { text-align:center; font-size:13px; color:var(--mute); padding:8px 16px 32px; }
@@ -216,6 +223,8 @@
     .ev-body { padding:10px; }
     .ev-body b { font-size:14px; }
     .ev-body .go { display:none; }
+    .cover-row { grid-template-columns:1fr; }
+    .cover-grid { grid-template-columns:repeat(3,1fr); gap:6px; }
   }
   @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 </style>
@@ -342,6 +351,22 @@
       </div>
       <div class="loadbox" id="drv-box" hidden><span id="drv-msg"></span><div class="track"><i id="drv-bar"></i></div></div>
       <div class="tip" style="background:var(--acc-soft);color:var(--acc-dark)"><svg class="i"><use href="#i-info"/></svg><span>ซิงก์เสร็จแล้ว กด <b>ส่งออก index.json</b> ด้านล่าง แล้วอัปโหลดไฟล์นั้นเข้า<b>โฟลเดอร์ของงานนั้น</b> คนที่เลือกงานนี้จะค้นเจอรูปใหม่ทันที (ระบบใช้ index.json ที่ใหม่ที่สุดในโฟลเดอร์เสมอ) · ลิงก์งานใช้ทำ QR ติดหน้างานได้ คนสแกนจะเข้างานนั้นตรง ๆ</span></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>รูปปกของงาน</h2></div>
+      <div class="cover-row">
+        <div class="ev-cover cover-prev" id="cover-prev"><svg><use href="#i-img"/></svg></div>
+        <div>
+          <p class="mute small" style="margin:0 0 10px" id="cover-txt">รูปปกที่โชว์ในหน้าแรก กด “เลือกรูปปก” แล้วแตะรูปที่ต้องการ</p>
+          <div class="row">
+            <button class="btn soft" id="btn-pick-cover">เลือกรูปปก</button>
+            <button class="btn" id="btn-save-cover" hidden><svg class="i"><use href="#i-dl"/></svg>บันทึกรูปปก (event.json)</button>
+          </div>
+        </div>
+      </div>
+      <div class="loadbox" id="cover-box" hidden><span id="cover-msg">กำลังโหลดรายชื่อรูป...</span></div>
+      <div class="cover-grid" id="cover-grid" hidden></div>
+      <p class="mute small" style="margin:12px 0 0">เว็บแก้ไฟล์ใน Drive เองไม่ได้ (key อ่านได้อย่างเดียว) กดบันทึกแล้วอัปโหลด <code>event.json</code> เข้าโฟลเดอร์ของงานนั้น · หรือเปลี่ยนชื่อรูปใน Drive ให้ขึ้นต้นด้วย <code>cover</code> ก็ได้</p>
     </div>
     <div class="card">
       <div class="card-h"><h2>คลังรูปของงาน <span class="mute" id="adm-ev-name" style="font-weight:500"></span></h2></div>
@@ -596,15 +621,34 @@ async function eventById(id) {
   try { const j = await driveJson(`${DAPI}/${id}?key=${drive.key}&fields=name,createdTime&supportsAllDrives=true`); return { id, name: j.name, date: j.createdTime }; }
   catch (e) { return { id, name: 'งานนี้', date: '', err: e.message }; }
 }
-/** cover photo: an image whose name starts with "cover", otherwise the first image by name */
+/**
+ * cover photo of an event, in order of preference:
+ * 1. "cover" in the newest event.json of the folder (set from the admin page)
+ * 2. an image whose name starts with "cover"   3. the first image by name
+ */
 const coverCache = new Map();
 function eventCover(ev) {
   if (!coverCache.has(ev.id)) coverCache.set(ev.id, (async () => {
-    const q = `'${ev.id}' in parents and mimeType contains 'image/' and trashed=false`;
-    const j = await driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${drive.key}&orderBy=name&pageSize=50&fields=files(id,name)${ALL_DRIVES}`);
-    const f = j.files || []; return (f.find(x => /^cover/i.test(x.name)) || f[0] || {}).id || null;
+    const q = `'${ev.id}' in parents and trashed=false and (name='event.json' or mimeType contains 'image/')`;
+    const j = await driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${drive.key}&orderBy=name&pageSize=100&fields=files(id,name,mimeType,modifiedTime)${ALL_DRIVES}`);
+    const files = j.files || [];
+    const meta = files.filter(x => x.name === 'event.json').sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime))[0];
+    if (meta) {
+      try { const r = await fetch(driveMedia(meta.id), { cache: 'no-cache' }); const m = r.ok ? await r.json() : {}; if (validId(m.cover)) return m.cover; }
+      catch (e) { console.warn('event.json อ่านไม่ได้', e); }
+    }
+    const imgs = files.filter(x => x.mimeType.startsWith('image/'));
+    return (imgs.find(x => /^cover/i.test(x.name)) || imgs[0] || {}).id || null;
   })().catch(() => null));
   return coverCache.get(ev.id);
+}
+/** puts a Drive thumbnail into box once it has loaded; keeps the placeholder if it can't load */
+function fillCover(box, id, w = 640) {
+  if (!id) { box.innerHTML = '<svg><use href="#i-img"/></svg>'; return; }
+  const img = document.createElement('img'); img.alt = ''; img.referrerPolicy = 'no-referrer';
+  img.onerror = () => { img.onerror = () => img.remove(); img.src = driveThumb2(id, w); };
+  img.onload = () => box.replaceChildren(img);
+  img.src = driveThumb(id, w);
 }
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
@@ -676,13 +720,7 @@ function drawEvents() {
     b.querySelector('b').textContent = ev.name;
     b.querySelector('.ev-body span').textContent = fmtDate(ev.date);
     b.onclick = () => location.hash = 'e/' + ev.id;
-    eventCover(ev).then(id => {
-      if (!id) return;
-      const img = document.createElement('img'); img.alt = ''; img.referrerPolicy = 'no-referrer';   // not lazy: it loads before being attached
-      img.onerror = () => { img.onerror = () => img.remove(); img.src = driveThumb2(id, 640); };   // keep the placeholder icon if both hosts fail
-      img.onload = () => b.querySelector('.ev-cover').replaceChildren(img);
-      img.src = driveThumb(id, 640);
-    });
+    eventCover(ev).then(id => id && fillCover(b.querySelector('.ev-cover'), id));
     box.append(b);
   }
   const empty = $('ev-empty');
@@ -995,9 +1033,53 @@ async function fillAdminEvents(force) {
     if (list.some(e => e.id === keep)) sel.value = keep;
     if (singleEvent && list.length) toast('โฟลเดอร์หลักยังไม่มีโฟลเดอร์ย่อย จึงใช้ทั้งโฟลเดอร์เป็น 1 งาน', '', 4500);
   } catch (e) { toast(e.message, 'warn', 5000); }
-  renderLibrary();
+  renderLibrary(); showCurrentCover();
 }
-$('adm-event').onchange = () => { localStorage.setItem('admin-event', admEvent()); renderLibrary(); };
+$('adm-event').onchange = () => { localStorage.setItem('admin-event', admEvent()); renderLibrary(); showCurrentCover(); };
+
+/* --- cover picker: writes event.json for the admin to upload into the event folder --- */
+let pickedCover = null;
+async function showCurrentCover() {
+  pickedCover = null; show('btn-save-cover', false); show('cover-grid', false); show('cover-box', false);
+  $('btn-pick-cover').textContent = 'เลือกรูปปก';
+  const ev = admEvent(); if (!ev) return fillCover($('cover-prev'), null);
+  $('cover-txt').textContent = 'รูปปกที่โชว์ในหน้าแรก กด “เลือกรูปปก” แล้วแตะรูปที่ต้องการ';
+  fillCover($('cover-prev'), await eventCover({ id: ev }));
+}
+$('btn-pick-cover').onclick = async () => {
+  if (!needAdmEvent()) return;
+  const grid = $('cover-grid');
+  if (!grid.hidden) { show(grid, false); $('btn-pick-cover').textContent = 'เลือกรูปปก'; return; }
+  const ev = admEvent(); show('cover-box');
+  try {
+    const files = (await driveList(ev, drive.key)).sort((a, b) => a.name.localeCompare(b.name));
+    if (ev !== admEvent()) return;
+    if (!files.length) return toast('ยังไม่มีรูปในโฟลเดอร์ของงานนี้', 'warn');
+    grid.innerHTML = '';
+    for (const f of files.slice(0, 400)) {
+      const b = document.createElement('button'); b.title = f.name; b.className = f.id === pickedCover ? 'sel' : '';
+      const img = document.createElement('img'); img.loading = 'lazy'; img.alt = f.name; img.referrerPolicy = 'no-referrer';
+      img.src = driveThumb(f.id, 320); img.onerror = () => { img.onerror = null; img.src = driveThumb2(f.id, 320); };
+      b.append(img);
+      b.onclick = () => {
+        pickedCover = f.id; grid.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+        fillCover($('cover-prev'), f.id); show('btn-save-cover');
+        $('cover-txt').textContent = `เลือก “${f.name}” แล้ว · กดบันทึก แล้วอัปโหลด event.json เข้าโฟลเดอร์ “${admEventName()}”`;
+      };
+      grid.append(b);
+    }
+    show(grid); $('btn-pick-cover').textContent = 'ซ่อนรายการรูป';
+    if (files.length > 400) toast(`แสดง 400 รูปแรกจาก ${files.length} รูป`);
+  } catch (e) { toast(e.message, 'warn', 5000); }
+  finally { show('cover-box', false); }
+};
+$('btn-save-cover').onclick = () => {
+  if (!pickedCover || !needAdmEvent()) return;
+  const out = { format: 'event/1', name: admEventName(), cover: pickedCover };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })); a.download = 'event.json'; a.click();
+  coverCache.delete(admEvent());
+  toast(`อัปโหลด event.json เข้าโฟลเดอร์ “${admEventName()}” ใน Drive แล้วหน้าแรกจะใช้รูปนี้เป็นปก`, 'ok', 7000);
+};
 $('btn-load-events').onclick = () => {
   const folder = parseFolderId($('drv-folder').value), key = $('drv-key').value.trim();
   if (!folder || !key) return toast('ใส่ลิงก์โฟลเดอร์หลักและ API key ก่อน', 'warn');
