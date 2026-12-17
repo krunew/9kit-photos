@@ -253,6 +253,7 @@
     <a class="brand-logo" href="#" aria-label="9KIT Studio หน้าแรก"><img src="assets/logo.png" alt="9KIT Studio" width="695" height="120"></a>
     <div class="brand"><b>ค้นหารูปของฉัน</b><span id="event-name">หารูปตัวเองในงานด้วยใบหน้า</span></div>
     <button class="icon-btn" id="nav-admin" title="ผู้ดูแลระบบ"><svg class="i"><use href="#i-gear"/></svg><span class="lbl">แอดมิน</span></button>
+    <button class="icon-btn" id="nav-logout" hidden title="ออกจากระบบผู้ดูแล"><svg class="i"><use href="#i-lock"/></svg><span class="lbl">ออกจากระบบ</span></button>
     <button class="icon-btn" id="nav-search" hidden><svg class="i"><use href="#i-search"/></svg><span class="lbl">กลับหน้าแรก</span></button>
   </div>
 </header>
@@ -353,20 +354,37 @@
       <div class="tip" style="background:var(--acc-soft);color:var(--acc-dark)"><svg class="i"><use href="#i-info"/></svg><span>ซิงก์เสร็จแล้ว กด <b>ส่งออก index.json</b> ด้านล่าง แล้วอัปโหลดไฟล์นั้นเข้า<b>โฟลเดอร์ของงานนั้น</b> คนที่เลือกงานนี้จะค้นเจอรูปใหม่ทันที (ระบบใช้ index.json ที่ใหม่ที่สุดในโฟลเดอร์เสมอ) · ลิงก์งานใช้ทำ QR ติดหน้างานได้ คนสแกนจะเข้างานนั้นตรง ๆ</span></div>
     </div>
     <div class="card">
-      <div class="card-h"><h2>รูปปกของงาน</h2></div>
+      <div class="card-h"><h2>ตั้งค่างาน <span class="mute" id="set-ev-name" style="font-weight:500"></span></h2><span class="pill" id="set-dirty" hidden style="background:var(--warn-soft);color:#92400e">ยังไม่ได้บันทึก</span></div>
+      <h3 style="font-size:15px;margin:0 0 8px">รูปปก</h3>
       <div class="cover-row">
         <div class="ev-cover cover-prev" id="cover-prev"><svg><use href="#i-img"/></svg></div>
         <div>
           <p class="mute small" style="margin:0 0 10px" id="cover-txt">รูปปกที่โชว์ในหน้าแรก กด “เลือกรูปปก” แล้วแตะรูปที่ต้องการ</p>
-          <div class="row">
-            <button class="btn soft" id="btn-pick-cover">เลือกรูปปก</button>
-            <button class="btn" id="btn-save-cover" hidden><svg class="i"><use href="#i-dl"/></svg>บันทึกรูปปก (event.json)</button>
-          </div>
+          <button class="btn soft" id="btn-pick-cover">เลือกรูปปก</button>
         </div>
       </div>
       <div class="loadbox" id="cover-box" hidden><span id="cover-msg">กำลังโหลดรายชื่อรูป...</span></div>
       <div class="cover-grid" id="cover-grid" hidden></div>
-      <p class="mute small" style="margin:12px 0 0">เว็บแก้ไฟล์ใน Drive เองไม่ได้ (key อ่านได้อย่างเดียว) กดบันทึกแล้วอัปโหลด <code>event.json</code> เข้าโฟลเดอร์ของงานนั้น · หรือเปลี่ยนชื่อรูปใน Drive ให้ขึ้นต้นด้วย <code>cover</code> ก็ได้</p>
+
+      <h3 style="font-size:15px;margin:20px 0 4px">ความแม่นยำการค้นหา</h3>
+      <p class="mute small" style="margin:0 0 10px">ค่าความเหมือนขั้นต่ำที่นับว่า “ใช่คนนี้” · ต่ำ = เจอรูปมากขึ้นแต่อาจมีคนหน้าคล้ายปน · สูง = แม่นขึ้นแต่อาจตกหล่นรูปที่หันข้าง/ไกล</p>
+      <div class="seg" id="set-preset" role="group" aria-label="ระดับความแม่นยำ" style="margin-bottom:12px">
+        <button data-v="0.34">หลวม</button><button data-v="0.40">สมดุล (แนะนำ)</button><button data-v="0.48">เข้มงวด</button>
+      </div>
+      <div class="row" style="gap:12px;flex-wrap:nowrap">
+        <input type="range" id="set-th" min="0.25" max="0.65" step="0.01" style="flex:1;accent-color:var(--acc)" aria-label="ค่าความเหมือนขั้นต่ำ">
+        <b id="set-th-v" style="font:600 18px Prompt;min-width:48px;text-align:right"></b>
+      </div>
+      <p class="mute small" id="set-th-hint" style="margin:6px 0 12px"></p>
+      <label class="row" style="gap:10px;cursor:pointer;background:#f6f7fb;padding:12px;border-radius:12px">
+        <input type="checkbox" id="set-adjust" style="width:20px;height:20px;accent-color:var(--acc)">
+        <span>ให้ผู้ใช้ปรับเองได้ (ปุ่ม กว้าง / ปกติ / แม่นยำ ในหน้าผลค้นหา · “ปกติ” = ค่าที่ตั้งไว้ข้างบน)</span>
+      </label>
+
+      <div class="row" style="margin-top:16px">
+        <button class="btn" id="btn-save-event"><svg class="i"><use href="#i-dl"/></svg>บันทึกการตั้งค่างาน (event.json)</button>
+      </div>
+      <p class="mute small" style="margin:12px 0 0">เว็บแก้ไฟล์ใน Drive เองไม่ได้ (key อ่านได้อย่างเดียว) กดบันทึกแล้วอัปโหลด <code>event.json</code> เข้าโฟลเดอร์ของงานนั้น (ทับไฟล์เดิมหรือมีหลายไฟล์ก็ได้ ระบบใช้ไฟล์ใหม่ที่สุด) · รูปปกตั้งได้อีกทางโดยเปลี่ยนชื่อรูปใน Drive ให้ขึ้นต้นด้วย <code>cover</code></p>
     </div>
     <div class="card">
       <div class="card-h"><h2>คลังรูปของงาน <span class="mute" id="adm-ev-name" style="font-weight:500"></span></h2></div>
@@ -428,6 +446,16 @@
     <label><input type="checkbox" id="consent-chk"> ฉันยินยอมให้ใช้ใบหน้าเพื่อค้นหารูป</label>
     <div class="act"><button class="btn line" id="consent-no">ไม่ใช่ตอนนี้</button><button class="btn" id="consent-yes" disabled>ยินยอมและเริ่ม</button></div>
   </div>
+</div>
+
+<!-- admin login -->
+<div class="modal" id="login" hidden>
+  <form class="box" id="login-form" autocomplete="off">
+    <h3 style="display:flex;align-items:center;gap:10px"><span class="num" style="width:36px;height:36px;background:var(--acc-soft);color:var(--acc)"><svg class="i"><use href="#i-lock"/></svg></span>เข้าสู่ระบบผู้ดูแล</h3>
+    <div class="field"><label for="login-pw">รหัสผ่าน</label><input id="login-pw" type="password" inputmode="numeric" autocomplete="current-password" required></div>
+    <div class="mute small" id="login-err" style="color:var(--bad);min-height:20px"></div>
+    <div class="act"><button type="button" class="btn line" id="login-cancel">ยกเลิก</button><button type="submit" class="btn" id="login-go">เข้าสู่ระบบ</button></div>
+  </form>
 </div>
 
 <div id="toasts" aria-live="polite"></div>
@@ -622,26 +650,35 @@ async function eventById(id) {
   catch (e) { return { id, name: 'งานนี้', date: '', err: e.message }; }
 }
 /**
- * cover photo of an event, in order of preference:
- * 1. "cover" in the newest event.json of the folder (set from the admin page)
- * 2. an image whose name starts with "cover"   3. the first image by name
+ * event settings, from the newest event.json in the event folder (written on the admin page):
+ *   { cover, threshold, allowAdjust }
+ * cover falls back to an image whose name starts with "cover", then the first image by name.
  */
-const coverCache = new Map();
-function eventCover(ev) {
-  if (!coverCache.has(ev.id)) coverCache.set(ev.id, (async () => {
-    const q = `'${ev.id}' in parents and trashed=false and (name='event.json' or mimeType contains 'image/')`;
+const DEFAULT_TH = clampTh(CFG.MATCH_THRESHOLD ?? 0.40);
+function clampTh(v) { v = +v; return Number.isFinite(v) ? Math.min(0.65, Math.max(0.25, v)) : 0.40; }
+const metaCache = new Map();
+function eventMeta(evId) {
+  if (!metaCache.has(evId)) metaCache.set(evId, (async () => {
+    const out = { cover: null, threshold: DEFAULT_TH, allowAdjust: true, saved: false };
+    const q = `'${evId}' in parents and trashed=false and (name='event.json' or mimeType contains 'image/')`;
     const j = await driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${drive.key}&orderBy=name&pageSize=100&fields=files(id,name,mimeType,modifiedTime)${ALL_DRIVES}`);
     const files = j.files || [];
-    const meta = files.filter(x => x.name === 'event.json').sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime))[0];
+    const meta = files.filter(x => x.name === 'event.json').sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || ''))[0];
     if (meta) {
-      try { const r = await fetch(driveMedia(meta.id), { cache: 'no-cache' }); const m = r.ok ? await r.json() : {}; if (validId(m.cover)) return m.cover; }
-      catch (e) { console.warn('event.json อ่านไม่ได้', e); }
+      try {
+        const r = await fetch(driveMedia(meta.id), { cache: 'no-cache' }), m = r.ok ? await r.json() : {};
+        if (validId(m.cover)) out.cover = m.cover;
+        if (m.threshold != null) out.threshold = clampTh(m.threshold);
+        if (m.allowAdjust === false) out.allowAdjust = false;
+        out.saved = true;
+      } catch (e) { console.warn('event.json อ่านไม่ได้', e); }
     }
-    const imgs = files.filter(x => x.mimeType.startsWith('image/'));
-    return (imgs.find(x => /^cover/i.test(x.name)) || imgs[0] || {}).id || null;
-  })().catch(() => null));
-  return coverCache.get(ev.id);
+    if (!out.cover) { const imgs = files.filter(x => x.mimeType.startsWith('image/')); out.cover = (imgs.find(x => /^cover/i.test(x.name)) || imgs[0] || {}).id || null; }
+    return out;
+  })().catch(() => { metaCache.delete(evId); return { cover: null, threshold: DEFAULT_TH, allowAdjust: true, saved: false }; }));
+  return metaCache.get(evId);
 }
+const eventCover = async (ev) => (await eventMeta(ev.id)).cover;
 /** puts a Drive thumbnail into box once it has loaded; keeps the placeholder if it can't load */
 function fillCover(box, id, w = 640) {
   if (!id) { box.innerHTML = '<svg><use href="#i-img"/></svg>'; return; }
@@ -728,6 +765,14 @@ function drawEvents() {
   show(empty, !list.length);
 }
 $('ev-q').oninput = drawEvents;
+
+/** the admin's threshold is "ปกติ"; "กว้าง"/"แม่นยำ" are relative to it. allowAdjust=false hides the buttons. */
+function applyStrictness(meta) {
+  const base = clampTh(meta.threshold), vals = [clampTh(base - 0.08), base, clampTh(base + 0.10)];
+  [...$('strict').children].forEach((b, i) => { b.dataset.v = vals[i].toFixed(2); b.classList.toggle('on', i === 1); });
+  show('strict', meta.allowAdjust !== false);
+  if (threshold !== base) { threshold = base; if (queries.length && lastScores.length) renderResults(); }
+}
 $('btn-change-event').onclick = () => location.hash = '';
 
 async function enterEvent(id) {
@@ -736,8 +781,10 @@ async function enterEvent(id) {
   selected.clear(); lastScores = [];
   $('ev-title').textContent = 'กำลังโหลด...';
   remoteIndex(id);                                   // start downloading this event's index right away
-  const ev = await eventById(id);
+  applyStrictness({ threshold: DEFAULT_TH, allowAdjust: true });
+  const [ev, meta] = await Promise.all([eventById(id), eventMeta(id)]);
   if (!currentEvent || currentEvent.id !== id) return;
+  applyStrictness(meta);
   currentEvent = ev;
   $('ev-title').textContent = ev.name; $('event-name').textContent = ev.name;
   document.title = `${ev.name} | ค้นหารูปของฉัน`;
@@ -859,7 +906,7 @@ $('btn-snap').onclick = async () => {
 };
 
 /* ================= matching + results ================= */
-let lastScores = [], threshold = 0.40, view = [];
+let lastScores = [], threshold = DEFAULT_TH, view = [];
 const selected = new Set();
 function showResultsLoading() {
   show('card-results'); show('res-empty', false); show('res-tools', false); $('res-count').textContent = '';
@@ -890,7 +937,7 @@ function renderResults(total) {
     const noLib = total === 0 || !lastScores.length;
     empty.innerHTML = noLib
       ? '<div class="ic"><svg><use href="#i-img"/></svg></div><b>ยังไม่มีรูปในงาน</b>ผู้จัดงานยังไม่ได้อัปโหลดรูป ลองกลับมาใหม่ภายหลัง'
-      : `<div class="ic"><svg><use href="#i-search"/></svg></div><b>ยังไม่พบรูปของคุณ</b>ลองเพิ่มรูปหน้าอีกมุม${threshold > 0.33 ? ' หรือเลือกโหมด “กว้าง” ด้านบน' : ''}`;
+      : `<div class="ic"><svg><use href="#i-search"/></svg></div><b>ยังไม่พบรูปของคุณ</b>ลองเพิ่มรูปหน้าอีกมุม${!$('strict').hidden && threshold > +$('strict').children[0].dataset.v ? ' หรือเลือกโหมด “กว้าง” ด้านบน' : ''}`;
   }
   show(empty, !view.length);
   updateDock();
@@ -1033,19 +1080,42 @@ async function fillAdminEvents(force) {
     if (list.some(e => e.id === keep)) sel.value = keep;
     if (singleEvent && list.length) toast('โฟลเดอร์หลักยังไม่มีโฟลเดอร์ย่อย จึงใช้ทั้งโฟลเดอร์เป็น 1 งาน', '', 4500);
   } catch (e) { toast(e.message, 'warn', 5000); }
-  renderLibrary(); showCurrentCover();
+  renderLibrary(); loadEventSettings();
 }
-$('adm-event').onchange = () => { localStorage.setItem('admin-event', admEvent()); renderLibrary(); showCurrentCover(); };
+$('adm-event').onchange = () => { localStorage.setItem('admin-event', admEvent()); renderLibrary(); loadEventSettings(); };
 
-/* --- cover picker: writes event.json for the admin to upload into the event folder --- */
-let pickedCover = null;
-async function showCurrentCover() {
-  pickedCover = null; show('btn-save-cover', false); show('cover-grid', false); show('cover-box', false);
-  $('btn-pick-cover').textContent = 'เลือกรูปปก';
-  const ev = admEvent(); if (!ev) return fillCover($('cover-prev'), null);
-  $('cover-txt').textContent = 'รูปปกที่โชว์ในหน้าแรก กด “เลือกรูปปก” แล้วแตะรูปที่ต้องการ';
-  fillCover($('cover-prev'), await eventCover({ id: ev }));
+/* --- event settings (cover + search accuracy): written to event.json for the admin to upload into the event folder --- */
+let evSet = { cover: null, threshold: DEFAULT_TH, allowAdjust: true };
+const setDirty = (on) => show('set-dirty', on);
+function thHint(v) {
+  if (v < 0.33) return 'หลวมมาก: เจอเกือบทุกรูปที่มีคุณ แต่มีโอกาสสูงที่คนหน้าคล้ายจะปนมา';
+  if (v < 0.38) return 'หลวม: เหมาะกับงานที่รูปถ่ายไกลหรือหันข้างเยอะ อาจมีคนหน้าคล้ายปนบ้าง';
+  if (v <= 0.44) return 'สมดุล: เหมาะกับงานทั่วไป (ทดสอบแล้ว คนเดียวกันได้ราว 0.55–0.80 คนละคนต่ำกว่า 0.15)';
+  if (v <= 0.52) return 'เข้มงวด: แทบไม่มีคนอื่นปน แต่อาจตกหล่นรูปที่ถ่ายไกลหรือหันข้าง';
+  return 'เข้มงวดมาก: เจอเฉพาะรูปหน้าตรงชัด ๆ เหมาะเมื่อมีปัญหาคนหน้าคล้ายกันมาก';
 }
+function drawEventSettings() {
+  const v = evSet.threshold;
+  $('set-th').value = v; $('set-th-v').textContent = v.toFixed(2); $('set-th-hint').textContent = thHint(v);
+  [...$('set-preset').children].forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.v - v) < 0.005));
+  $('set-adjust').checked = evSet.allowAdjust;
+}
+async function loadEventSettings() {
+  show('cover-grid', false); show('cover-box', false); setDirty(false);
+  $('btn-pick-cover').textContent = 'เลือกรูปปก';
+  $('cover-txt').textContent = 'รูปปกที่โชว์ในหน้าแรก กด “เลือกรูปปก” แล้วแตะรูปที่ต้องการ';
+  $('set-ev-name').textContent = admEventName() ? '· ' + admEventName() : '';
+  const ev = admEvent();
+  evSet = { cover: null, threshold: DEFAULT_TH, allowAdjust: true }; drawEventSettings();
+  if (!ev) return fillCover($('cover-prev'), null);
+  const m = await eventMeta(ev);
+  if (ev !== admEvent()) return;
+  evSet = { cover: m.cover, threshold: m.threshold, allowAdjust: m.allowAdjust };
+  drawEventSettings(); fillCover($('cover-prev'), m.cover);
+}
+$('set-th').oninput = () => { evSet.threshold = clampTh($('set-th').value); drawEventSettings(); setDirty(true); };
+$('set-preset').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; evSet.threshold = +b.dataset.v; drawEventSettings(); setDirty(true); };
+$('set-adjust').onchange = () => { evSet.allowAdjust = $('set-adjust').checked; setDirty(true); };
 $('btn-pick-cover').onclick = async () => {
   if (!needAdmEvent()) return;
   const grid = $('cover-grid');
@@ -1057,14 +1127,14 @@ $('btn-pick-cover').onclick = async () => {
     if (!files.length) return toast('ยังไม่มีรูปในโฟลเดอร์ของงานนี้', 'warn');
     grid.innerHTML = '';
     for (const f of files.slice(0, 400)) {
-      const b = document.createElement('button'); b.title = f.name; b.className = f.id === pickedCover ? 'sel' : '';
+      const b = document.createElement('button'); b.title = f.name; b.className = f.id === evSet.cover ? 'sel' : '';
       const img = document.createElement('img'); img.loading = 'lazy'; img.alt = f.name; img.referrerPolicy = 'no-referrer';
       img.src = driveThumb(f.id, 320); img.onerror = () => { img.onerror = null; img.src = driveThumb2(f.id, 320); };
       b.append(img);
       b.onclick = () => {
-        pickedCover = f.id; grid.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
-        fillCover($('cover-prev'), f.id); show('btn-save-cover');
-        $('cover-txt').textContent = `เลือก “${f.name}” แล้ว · กดบันทึก แล้วอัปโหลด event.json เข้าโฟลเดอร์ “${admEventName()}”`;
+        evSet.cover = f.id; grid.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+        fillCover($('cover-prev'), f.id); setDirty(true);
+        $('cover-txt').textContent = `เลือก “${f.name}” แล้ว · กด “บันทึกการตั้งค่างาน” ด้านล่าง`;
       };
       grid.append(b);
     }
@@ -1073,18 +1143,18 @@ $('btn-pick-cover').onclick = async () => {
   } catch (e) { toast(e.message, 'warn', 5000); }
   finally { show('cover-box', false); }
 };
-$('btn-save-cover').onclick = () => {
-  if (!pickedCover || !needAdmEvent()) return;
-  const out = { format: 'event/1', name: admEventName(), cover: pickedCover };
+$('btn-save-event').onclick = () => {
+  if (!needAdmEvent()) return;
+  const out = { format: 'event/1', name: admEventName(), cover: evSet.cover || undefined, threshold: +evSet.threshold.toFixed(2), allowAdjust: evSet.allowAdjust };
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })); a.download = 'event.json'; a.click();
-  coverCache.delete(admEvent());
-  toast(`อัปโหลด event.json เข้าโฟลเดอร์ “${admEventName()}” ใน Drive แล้วหน้าแรกจะใช้รูปนี้เป็นปก`, 'ok', 7000);
+  metaCache.delete(admEvent()); setDirty(false);
+  toast(`อัปโหลด event.json เข้าโฟลเดอร์ “${admEventName()}” ใน Drive แล้วหน้าเว็บจะใช้ค่าใหม่ทันที`, 'ok', 7000);
 };
 $('btn-load-events').onclick = () => {
   const folder = parseFolderId($('drv-folder').value), key = $('drv-key').value.trim();
   if (!folder || !key) return toast('ใส่ลิงก์โฟลเดอร์หลักและ API key ก่อน', 'warn');
   localStorage.setItem('drive-folder', folder); localStorage.setItem('drive-key', key);
-  events = null; remoteCache.clear(); coverCache.clear();
+  events = null; remoteCache.clear(); metaCache.clear();
   fillAdminEvents(true);
 };
 $('btn-copy-link').onclick = async () => {
@@ -1167,10 +1237,44 @@ $('btn-wipe').onclick = async () => {
   await delPhotos((await eventPhotos()).map(p => p.id)); srcCache.clear(); renderLibrary(); toast('ลบคลังของงานนี้แล้ว');
 };
 
+/* ================= admin login =================
+ * The site is static, so this check runs in the browser: it keeps casual visitors out of the admin page.
+ * Nothing the admin page does is visible to others until the admin uploads files to Drive.
+ * Only a salted PBKDF2 hash of the password is in config.js.                                      */
+const AUTH_KEY = 'admin-auth';
+const isAuthed = () => !CFG.ADMIN_PASS || sessionStorage.getItem(AUTH_KEY) === CFG.ADMIN_PASS.hash;
+async function checkPassword(pw) {
+  const P = CFG.ADMIN_PASS, salt = Uint8Array.from(atob(P.salt), c => c.charCodeAt(0));
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: P.iter }, k, 256));
+  return btoa(String.fromCharCode(...bits)) === P.hash;
+}
+let loginFails = 0;
+function askLogin() {
+  $('login-pw').value = ''; $('login-err').textContent = ''; show('login');
+  setTimeout(() => $('login-pw').focus(), 50);
+}
+$('login-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $('login-go'); btn.disabled = true; $('login-err').textContent = '';
+  try {
+    if (loginFails >= 3) await sleep(Math.min(2000 * (loginFails - 2), 15000));   // slow down repeated guesses
+    if (await checkPassword($('login-pw').value)) {
+      loginFails = 0; sessionStorage.setItem(AUTH_KEY, CFG.ADMIN_PASS.hash); show('login', false); route();
+    } else { loginFails++; $('login-err').textContent = 'รหัสผ่านไม่ถูกต้อง'; $('login-pw').select(); }
+  } catch (err) { $('login-err').textContent = 'ตรวจรหัสไม่ได้: ' + err.message; }
+  btn.disabled = false;
+};
+$('login-cancel').onclick = () => { show('login', false); location.hash = ''; };
+$('nav-logout').onclick = () => { sessionStorage.removeItem(AUTH_KEY); toast('ออกจากระบบแล้ว'); location.hash = ''; };
+
 /* ================= routing ================= */
 function route() {
   const h = location.hash, m = h.match(/^#e\/([\w-]+)$/);
-  const v = h === '#admin' ? 'admin' : m && validId(m[1]) ? 'search' : 'home';
+  const v = h === '#admin' ? (isAuthed() ? 'admin' : 'login') : m && validId(m[1]) ? 'search' : 'home';
+  show('nav-logout', v === 'admin' && !!CFG.ADMIN_PASS);
+  if (v === 'login') { askLogin(); return; }
+  show('login', false);
   show('view-home', v === 'home'); show('view-search', v === 'search'); show('view-admin', v === 'admin');
   show('nav-admin', v !== 'admin'); show('nav-search', v === 'admin');
   if (v !== 'search') { if (stream) closeCam(); closeLb(); $('event-name').textContent = SITE_SUB; document.title = 'ค้นหารูปของฉัน | 9KIT Studio'; }
