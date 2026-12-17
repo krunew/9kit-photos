@@ -12,7 +12,9 @@ window.APP_CONFIG = {
 
   // Google Drive — โฟลเดอร์รูปงานต้องแชร์แบบ "ทุกคนที่มีลิงก์ดูได้"
   DRIVE_FOLDER_ID: '1VrPG9RyN_7dxqLB-xuZyY8_JIWDgPmmG',   // โฟลเดอร์ "9KiTStudio" (ส่วนท้ายของลิงก์ drive.google.com/drive/folders/<ตรงนี้>)
-  DRIVE_API_KEY: '',     // API key ที่จำกัดให้ใช้แค่ Google Drive API + โดเมนเว็บของคุณ
+  // Google Cloud project "9kit-photos" › key "9kit-photos-web": จำกัดให้ใช้ได้แค่ Google Drive API
+  // และเฉพาะเว็บ https://krunew.github.io/* กับ http://localhost:8765/* (key แบบนี้ออกแบบมาให้อยู่ในหน้าเว็บได้)
+  DRIVE_API_KEY: 'AIzaSyBIIMFvZ7V-z_h5Nq5w1uLTObcrjVWYtD8',
 
   // ที่อยู่ของ index.json (ข้อมูลใบหน้าของรูปทั้งงาน) ที่หน้าค้นหาจะโหลดอัตโนมัติ
   //   'drive'       = หาไฟล์ชื่อ index.json ในโฟลเดอร์ Drive ด้านบน (อัปเดตรูปใหม่ได้โดยไม่ต้องแก้เว็บ)
