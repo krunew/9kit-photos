@@ -1,0 +1,8 @@
+# models are served from https://huggingface.co/9kitstudio/9kit-face-models (see config.js)
+models/
+huggingface/*.onnx
+# local test material and tooling state
+test_images/
+.claude/
+__pycache__/
+*.pyc

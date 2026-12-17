@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>ค้นหารูปของฉัน | 9KIT Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* brand colors sampled from the 9KIT Studio logo: blue #0a5ccf, grey #666e75 */
+    --bg:#f4f6f9; --card:#fff; --ink:#22272e; --mute:#666e75; --line:#e3e7ed;
+    --acc:#0a5ccf; --acc-dark:#0849a6; --acc-soft:#eaf1fc; --ok:#16a34a; --ok-soft:#e8f7ee; --warn:#d97706; --warn-soft:#fff6e5; --bad:#dc2626;
+    --r:16px; --shadow:0 1px 2px rgba(27,31,59,.04), 0 8px 24px rgba(27,31,59,.06);
+  }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; font-family:"Sarabun",system-ui,sans-serif; font-size:16px; line-height:1.55; background:var(--bg); color:var(--ink); padding-bottom:env(safe-area-inset-bottom); }
+  h1,h2,h3,.btn,.seg button { font-family:"Prompt","Sarabun",system-ui,sans-serif; }
+  h1,h2,h3 { margin:0; font-weight:600; }
+  button { font:inherit; color:inherit; }
+  [hidden] { display:none !important; }
+  .mute { color:var(--mute); }
+  .small { font-size:14px; }
+  svg.i { width:20px; height:20px; flex:none; }
+
+  /* header */
+  header { position:sticky; top:0; z-index:5; background:rgba(255,255,255,.88); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+  .bar { max-width:1040px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; gap:12px; }
+  .brand-logo { display:block; flex:none; line-height:0; }
+  .brand-logo img { height:36px; width:auto; display:block; }
+  .brand { flex:1; min-width:0; padding-left:14px; border-left:1px solid var(--line); }
+  .brand b { display:block; font-family:"Prompt"; font-size:16px; line-height:1.3; }
+  .brand span { display:block; font-size:13px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .icon-btn { border:1px solid var(--line); background:var(--card); border-radius:12px; height:40px; padding:0 12px; display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:14px; }
+  .icon-btn:hover { border-color:var(--acc); color:var(--acc); }
+
+  main { max-width:1040px; margin:0 auto; padding:20px 16px 120px; }
+  .card { background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); padding:20px; margin-bottom:16px; }
+  .card-h { display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+  .card-h h2 { font-size:18px; flex:1; }
+  .num { width:28px; height:28px; border-radius:50%; background:var(--acc); color:#fff; font:600 14px "Prompt"; display:grid; place-items:center; flex:none; }
+
+  /* hero */
+  .hero { text-align:center; padding:12px 8px 22px; }
+  .hero h1 { font-size:clamp(24px,5vw,32px); line-height:1.3; }
+  .hero p { margin:8px auto 0; max-width:520px; color:var(--mute); }
+  .steps { display:flex; justify-content:center; gap:8px; margin-top:16px; flex-wrap:wrap; }
+  .steps span { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:14px; display:inline-flex; gap:6px; align-items:center; }
+  .steps span b { color:var(--acc); }
+  .pill { display:inline-flex; align-items:center; gap:6px; background:var(--ok-soft); color:var(--ok); border-radius:999px; padding:4px 12px; font-size:13px; font-weight:500; }
+
+  /* buttons */
+  .btn { border:0; border-radius:12px; padding:12px 20px; font-size:16px; font-weight:500; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; background:var(--acc); color:#fff; transition:transform .08s, background .15s; text-decoration:none; }
+  .btn:active { transform:scale(.97); }
+  .btn:hover { background:var(--acc-dark); }
+  .btn.soft { background:var(--acc-soft); color:var(--acc); }
+  .btn.soft:hover { background:#d9e6fa; }
+  .btn.line { background:transparent; border:1px solid var(--line); color:var(--ink); }
+  .btn.line:hover { border-color:var(--acc); color:var(--acc); }
+  .btn:disabled { opacity:.5; pointer-events:none; }
+  .btn:focus-visible, .icon-btn:focus-visible, .seg button:focus-visible, .tile:focus-visible { outline:3px solid #8fb5ee; outline-offset:2px; }
+
+  /* choose input */
+  .choices { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .choice { border:2px dashed #c9d3e0; border-radius:var(--r); background:#f8fafc; padding:22px 12px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; transition:.15s; }
+  .choice:hover, .choice.drag { border-color:var(--acc); background:var(--acc-soft); }
+  .choice .ic { width:52px; height:52px; border-radius:16px; background:var(--acc-soft); color:var(--acc); display:grid; place-items:center; }
+  .choice .ic svg { width:26px; height:26px; }
+  .choice b { font-family:"Prompt"; font-weight:500; }
+  .choice small { color:var(--mute); font-size:13px; }
+
+  /* camera */
+  .cam-wrap { position:relative; max-width:440px; margin:0 auto; border-radius:20px; overflow:hidden; background:#0b0d1a; aspect-ratio:3/4; }
+  .cam-wrap video { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:block; }
+  .cam-wrap .oval { position:absolute; left:50%; top:46%; width:62%; aspect-ratio:3/4; transform:translate(-50%,-50%); border-radius:50%; border:3px solid rgba(255,255,255,.9); box-shadow:0 0 0 2000px rgba(11,13,26,.45); transition:border-color .2s; }
+  .cam-wrap .guide { position:absolute; left:0; right:0; top:14px; text-align:center; color:#fff; font:500 17px "Prompt"; text-shadow:0 1px 4px rgba(0,0,0,.5); padding:0 12px; }
+  .cam-wrap .angle-dots { position:absolute; left:0; right:0; bottom:96px; display:flex; justify-content:center; gap:8px; }
+  .cam-wrap .angle-dots i { width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.4); }
+  .cam-wrap .angle-dots i.done { background:#4ade80; }
+  .cam-wrap .angle-dots i.now { background:#fff; }
+  .cam-ctrl { position:absolute; left:0; right:0; bottom:18px; display:flex; justify-content:center; align-items:center; gap:28px; }
+  .shutter { width:68px; height:68px; border-radius:50%; border:4px solid #fff; background:rgba(255,255,255,.25); cursor:pointer; }
+  .shutter:active { background:#fff; }
+  .cam-small { width:44px; height:44px; border-radius:50%; border:0; background:rgba(255,255,255,.18); color:#fff; display:grid; place-items:center; cursor:pointer; }
+  .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; }
+  .flash.go { animation:flash .35s; }
+  @keyframes flash { from { opacity:.85 } to { opacity:0 } }
+
+  /* query faces */
+  .faces { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-top:16px; }
+  .face { position:relative; width:76px; text-align:center; font-size:12px; color:var(--mute); }
+  .face canvas { width:76px; height:76px; border-radius:50%; border:3px solid var(--ok); display:block; }
+  .face button { position:absolute; top:-4px; right:-2px; width:24px; height:24px; border-radius:50%; border:0; background:var(--ink); color:#fff; cursor:pointer; font-size:14px; line-height:24px; padding:0; }
+  .face.add { cursor:pointer; }
+  .face.add div { width:76px; height:76px; border-radius:50%; border:2px dashed #c4cfdd; display:grid; place-items:center; color:var(--acc); font-size:28px; }
+  .tip { margin-top:14px; background:var(--warn-soft); color:#92400e; border-radius:12px; padding:10px 14px; font-size:14px; display:flex; gap:8px; align-items:flex-start; }
+
+  /* progress */
+  .loadbox { margin-top:14px; background:var(--acc-soft); border-radius:12px; padding:12px 14px; font-size:14px; }
+  .track { height:8px; background:#d6e3f7; border-radius:99px; overflow:hidden; margin-top:8px; }
+  .track i { display:block; height:100%; width:0; background:var(--acc); border-radius:99px; transition:width .2s; }
+
+  /* strictness */
+  .seg { display:inline-flex; background:#eef1f5; border-radius:12px; padding:3px; }
+  .seg button { border:0; background:transparent; padding:6px 12px; border-radius:9px; font-size:14px; cursor:pointer; color:var(--mute); }
+  .seg button.on { background:var(--card); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+
+  /* grid */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; }
+  .tile { position:relative; border-radius:14px; overflow:hidden; background:#e9ebf5; aspect-ratio:1; cursor:pointer; border:0; padding:0; }
+  .tile img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .25s; }
+  .tile:hover img { transform:scale(1.04); }
+  .tile .badge { position:absolute; left:8px; bottom:8px; background:rgba(15,18,40,.7); color:#fff; font-size:12px; padding:2px 8px; border-radius:99px; backdrop-filter:blur(4px); }
+  .tile .badge.hi { background:rgba(22,163,74,.9); }
+  .tile .check { position:absolute; top:8px; right:8px; width:26px; height:26px; border-radius:50%; border:2px solid #fff; background:rgba(0,0,0,.25); display:grid; place-items:center; color:#fff; }
+  .tile.sel { outline:3px solid var(--acc); outline-offset:-3px; }
+  .tile.sel .check { background:var(--acc); border-color:var(--acc); }
+  .skel { aspect-ratio:1; border-radius:14px; background:linear-gradient(90deg,#eceef6 25%,#f6f7fb 50%,#eceef6 75%); background-size:200% 100%; animation:sh 1.2s infinite; }
+  @keyframes sh { to { background-position:-200% 0 } }
+  .empty { text-align:center; padding:36px 12px; color:var(--mute); }
+  .empty .ic { width:64px; height:64px; margin:0 auto 10px; border-radius:20px; background:#eef1f5; display:grid; place-items:center; }
+  .empty .ic svg { width:30px; height:30px; }
+  .empty b { display:block; color:var(--ink); font-family:"Prompt"; font-weight:500; margin-bottom:4px; }
+
+  /* sticky action bar */
+  .dock { position:fixed; left:50%; bottom:calc(16px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:6; background:var(--ink); color:#fff; border-radius:16px; padding:8px 8px 8px 18px; display:flex; align-items:center; gap:12px; box-shadow:0 10px 30px rgba(0,0,0,.25); width:max-content; max-width:calc(100% - 24px); }
+  .dock .btn { padding:10px 16px; }
+  .dock .x { background:transparent; border:0; color:#c7c9de; cursor:pointer; padding:6px; }
+
+  /* lightbox */
+  .lb { position:fixed; inset:0; z-index:20; background:rgba(8,10,24,.94); display:flex; flex-direction:column; }
+  .lb-top { display:flex; align-items:center; gap:8px; padding:10px 12px; color:#fff; }
+  .lb-top span { flex:1; font-size:14px; opacity:.8; }
+  .lb-btn { border:0; background:rgba(255,255,255,.12); color:#fff; height:42px; min-width:42px; border-radius:12px; padding:0 12px; display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+  .lb-btn:hover { background:rgba(255,255,255,.22); }
+  .lb-stage { flex:1; display:flex; align-items:center; justify-content:center; position:relative; min-height:0; padding:0 8px 12px; }
+  .lb-stage img { max-width:100%; max-height:100%; object-fit:contain; border-radius:8px; }
+  .lb-nav { position:absolute; top:50%; transform:translateY(-50%); }
+  .lb-nav.prev { left:12px; } .lb-nav.next { right:12px; }
+
+  /* modal */
+  .modal { position:fixed; inset:0; z-index:30; background:rgba(15,18,40,.55); display:grid; place-items:center; padding:16px; }
+  .modal .box { background:var(--card); border-radius:20px; max-width:440px; width:100%; padding:24px; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+  .modal h3 { font-size:20px; margin-bottom:12px; }
+  .modal ul { list-style:none; padding:0; margin:0 0 16px; display:grid; gap:10px; }
+  .modal li { display:flex; gap:10px; align-items:flex-start; font-size:15px; }
+  .modal li .ic { width:34px; height:34px; border-radius:10px; background:var(--acc-soft); color:var(--acc); display:grid; place-items:center; flex:none; }
+  .modal label { display:flex; gap:10px; align-items:center; background:#f6f7fb; padding:12px; border-radius:12px; cursor:pointer; font-size:15px; }
+  .modal label input { width:20px; height:20px; accent-color:var(--acc); }
+  .modal .act { display:flex; gap:10px; margin-top:16px; }
+  .modal .act .btn { flex:1; }
+
+  /* toast */
+  #toasts { position:fixed; left:50%; top:72px; transform:translateX(-50%); z-index:40; display:grid; gap:8px; width:max-content; max-width:calc(100% - 24px); }
+  .toast { background:var(--ink); color:#fff; padding:10px 16px; border-radius:12px; font-size:15px; box-shadow:0 8px 24px rgba(0,0,0,.2); animation:tin .2s; display:flex; gap:8px; align-items:center; }
+  .toast.warn { background:#92400e; } .toast.ok { background:#15803d; }
+  @keyframes tin { from { opacity:0; transform:translateY(-6px) } }
+
+  /* admin */
+  .drop { display:block; border:2px dashed #c9d3e0; border-radius:var(--r); padding:30px 16px; text-align:center; background:#f8fafc; cursor:pointer; transition:.15s; }
+  .drop.drag, .drop:hover { border-color:var(--acc); background:var(--acc-soft); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .field { display:grid; gap:4px; margin-bottom:12px; }
+  .field label { font-size:14px; font-weight:500; }
+  .field input { font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#f8fafc; width:100%; }
+  .field input:focus { outline:none; border-color:var(--acc); box-shadow:0 0 0 3px var(--acc-soft); }
+  .stat { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  .stat div { background:#f6f7fb; border-radius:12px; padding:12px; }
+  .stat b { display:block; font:600 22px "Prompt"; }
+  .stat span { font-size:13px; color:var(--mute); }
+
+  footer { text-align:center; font-size:13px; color:var(--mute); padding:8px 16px 32px; }
+
+  @media (max-width:560px) {
+    .card { padding:16px; border-radius:14px; }
+    .grid { grid-template-columns:repeat(3,1fr); gap:6px; }
+    .tile, .skel { border-radius:10px; }
+    .tile .badge { font-size:11px; left:4px; bottom:4px; padding:1px 6px; }
+    .tile .check { width:22px; height:22px; top:4px; right:4px; }
+    .brand-logo img { height:26px; }
+    .brand { padding-left:10px; }
+    .brand b { font-size:14px; }
+    .brand span { display:none; }
+    .icon-btn .lbl { display:none; }
+    .cam-wrap { border-radius:16px; }
+    .lb-nav { display:none; }
+    .row .btn { flex:1 1 auto; padding:10px 14px; font-size:15px; }
+    .row #btn-wipe { margin-left:0 !important; }
+  }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+
+<!-- icons -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-face" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M9 15c1.5 1.3 4.5 1.3 6 0"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></symbol>
+</svg>
+
+<header>
+  <div class="bar">
+    <a class="brand-logo" href="#" aria-label="9KIT Studio หน้าแรก"><img src="assets/logo.png" alt="9KIT Studio" width="695" height="120"></a>
+    <div class="brand"><b>ค้นหารูปของฉัน</b><span id="event-name">หารูปตัวเองในงานด้วยใบหน้า</span></div>
+    <button class="icon-btn" id="nav-admin" title="ผู้ดูแลระบบ"><svg class="i"><use href="#i-gear"/></svg><span class="lbl">แอดมิน</span></button>
+    <button class="icon-btn" id="nav-search" hidden><svg class="i"><use href="#i-search"/></svg><span class="lbl">กลับไปค้นหา</span></button>
+  </div>
+</header>
+
+<main>
+  <!-- ======================= SEARCH ======================= -->
+  <section id="view-search">
+    <div class="hero" id="hero">
+      <h1>หารูปของคุณในงาน<br>ได้ในไม่กี่วินาที</h1>
+      <p>ถ่ายหรือเลือกรูปหน้าตัวเอง 1 รูป ระบบจะคัดเฉพาะรูปที่มีคุณมาให้ทันที</p>
+      <div class="steps"><span><b>1</b> ถ่ายรูปหน้า</span><span><b>2</b> ระบบค้นหา</span><span><b>3</b> เลือกดาวน์โหลด</span></div>
+      <div style="margin-top:14px"><span class="pill"><svg class="i" style="width:15px;height:15px"><use href="#i-lock"/></svg>รูปหน้าของคุณไม่ถูกอัปโหลดหรือบันทึก</span></div>
+    </div>
+
+    <div class="card" id="card-face">
+      <div class="card-h"><span class="num">1</span><h2>ใบหน้าของคุณ</h2></div>
+
+      <div class="choices" id="choices">
+        <button class="choice" id="btn-open-cam">
+          <span class="ic"><svg><use href="#i-cam"/></svg></span><b>ถ่ายด้วยกล้อง</b><small>แนะนำ · ถ่าย 3 มุมอัตโนมัติ</small>
+        </button>
+        <label class="choice" id="drop-selfie">
+          <span class="ic"><svg><use href="#i-img"/></svg></span><b>เลือกรูปจากเครื่อง</b><small>รูปที่เห็นหน้าชัด ๆ</small>
+          <input type="file" id="selfie-file" accept="image/*" multiple hidden>
+        </label>
+      </div>
+
+      <div id="cam-panel" hidden>
+        <div class="cam-wrap">
+          <video id="cam" autoplay playsinline muted></video>
+          <div class="oval" id="oval"></div>
+          <div class="guide" id="cam-guide">มองตรงที่กล้อง</div>
+          <div class="angle-dots" id="angle-dots"><i></i><i></i><i></i></div>
+          <div class="flash" id="flash"></div>
+          <div class="cam-ctrl">
+            <button class="cam-small" id="btn-cam-close" aria-label="ปิดกล้อง"><svg class="i"><use href="#i-x"/></svg></button>
+            <button class="shutter" id="btn-snap" aria-label="ถ่ายรูป"></button>
+            <button class="cam-small" id="btn-cam-flip" aria-label="สลับกล้อง"><svg class="i"><use href="#i-flip"/></svg></button>
+          </div>
+        </div>
+        <p class="mute small" style="text-align:center;margin:10px 0 0">จัดหน้าให้อยู่ในวงรี แล้วกดปุ่มถ่าย · ถ่ายครบ 3 มุมจะเริ่มค้นหาให้เอง</p>
+      </div>
+
+      <div class="faces" id="faces" hidden></div>
+      <div class="loadbox" id="loadbox" hidden><span id="load-txt">กำลังเตรียมระบบค้นหา...</span><div class="track"><i id="load-bar"></i></div></div>
+      <div class="tip" id="tip" hidden><svg class="i"><use href="#i-info"/></svg><span>เพิ่มรูปอีกมุม (เช่น หันข้างเล็กน้อย) จะช่วยให้เจอรูปที่คุณไม่ได้มองกล้องได้มากขึ้น</span></div>
+    </div>
+
+    <div class="card" id="card-results" hidden>
+      <div class="card-h">
+        <span class="num">2</span><h2>รูปที่มีคุณ <span id="res-count" class="mute" style="font-weight:500"></span></h2>
+        <div class="seg" id="strict" role="group" aria-label="ความเข้มงวด">
+          <button data-v="0.32" title="เจอรูปมากขึ้น แต่อาจมีคนหน้าคล้ายปน">กว้าง</button>
+          <button data-v="0.40" class="on">ปกติ</button>
+          <button data-v="0.50" title="เฉพาะรูปที่มั่นใจมาก">แม่นยำ</button>
+        </div>
+      </div>
+      <div class="row" id="res-tools" style="margin:-4px 0 12px" hidden>
+        <button class="btn line" id="btn-select-all" style="padding:8px 14px;font-size:14px">เลือกทั้งหมด</button>
+        <span class="mute small">แตะรูปเพื่อดูขนาดใหญ่ · แตะวงกลมมุมขวาเพื่อเลือก</span>
+      </div>
+      <div class="grid" id="results"></div>
+      <div class="empty" id="res-empty" hidden></div>
+    </div>
+  </section>
+
+  <!-- ======================= ADMIN ======================= -->
+  <section id="view-admin" hidden>
+    <div class="card">
+      <div class="card-h"><h2>ดึงรูปจาก Google Drive</h2></div>
+      <p class="mute small" style="margin-top:-6px">อัปโหลดรูปงานเข้าโฟลเดอร์ Drive ที่แชร์แบบ <b>“ทุกคนที่มีลิงก์ดูได้”</b> แล้วกดซิงก์ ระบบจะดึงเฉพาะรูปใหม่ที่ยังไม่เคยประมวลผล (รวมโฟลเดอร์ย่อย) · รูปจะแสดงจาก Drive โดยตรง ไม่กินพื้นที่เว็บ</p>
+      <div class="field"><label for="drv-folder">ลิงก์หรือ ID โฟลเดอร์</label><input id="drv-folder" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off"></div>
+      <div class="field"><label for="drv-key">Google API key</label><input id="drv-key" placeholder="AIza..." autocomplete="off"></div>
+      <div class="row">
+        <button class="btn" id="btn-drive-sync">ซิงก์รูปจาก Drive</button>
+        <button class="btn line" id="btn-drive-stop" hidden>หยุด</button>
+      </div>
+      <div class="loadbox" id="drv-box" hidden><span id="drv-msg"></span><div class="track"><i id="drv-bar"></i></div></div>
+      <div class="tip" style="background:var(--acc-soft);color:var(--acc-dark)"><svg class="i"><use href="#i-info"/></svg><span>ซิงก์เสร็จแล้ว กด <b>ส่งออก index.json</b> ด้านล่าง แล้วอัปโหลดไฟล์นั้นเข้าโฟลเดอร์ Drive เดียวกัน หน้าค้นหาของทุกคนจะเห็นรูปใหม่ทันที (ระบบใช้ index.json ที่ใหม่ที่สุดเสมอ)</span></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>คลังรูปกิจกรรม</h2></div>
+      <div class="stat"><div><b id="st-photos">0</b><span>รูป</span></div><div><b id="st-faces">0</b><span>ใบหน้า</span></div><div><b id="st-avg">0</b><span>หน้าเฉลี่ย/รูป</span></div></div>
+      <label class="drop" id="drop-gallery">
+        <div style="color:var(--acc)"><svg class="i" style="width:34px;height:34px"><use href="#i-img"/></svg></div>
+        <b style="font-family:Prompt;font-weight:500;display:block;margin:6px 0 2px">ลากรูปมาวาง หรือคลิกเพื่อเลือก</b>
+        <span class="mute small">เลือกได้ทีละหลายรูป · ระบบจะหาทุกใบหน้าในแต่ละรูปให้อัตโนมัติ</span>
+        <input type="file" id="gallery-files" accept="image/*" multiple hidden>
+      </label>
+      <div class="loadbox" id="idx-box" hidden><span id="idx-msg"></span><div class="track"><i id="idx-bar"></i></div></div>
+      <div class="row" style="margin-top:14px">
+        <label class="btn soft">นำเข้า index.json<input type="file" id="import-file" accept=".json" hidden></label>
+        <button class="btn soft" id="btn-export">ส่งออก index.json</button>
+        <button class="btn line" id="btn-wipe" style="margin-left:auto;color:var(--bad)">ลบคลังทั้งหมด</button>
+      </div>
+      <p class="mute small" style="margin:12px 0 0">ข้อมูลเก็บในเบราว์เซอร์นี้ (IndexedDB) · ถ้ามีรูปหลักพัน ใช้ <code>tools/build_index.py</code> บนคอมที่มี GPU แล้วนำเข้า JSON จะเร็วกว่ามาก</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>รูปล่าสุด</h2><span class="mute small" id="lib-note"></span></div>
+      <div class="grid" id="library"></div>
+      <div class="empty" id="lib-empty" hidden><div class="ic"><svg><use href="#i-img"/></svg></div><b>ยังไม่มีรูปในคลัง</b>เพิ่มรูปกิจกรรมด้านบนเพื่อเริ่มต้น</div>
+    </div>
+  </section>
+</main>
+<footer>ประมวลผลใบหน้าบนเครื่องของคุณ · ไม่มีการเก็บรูปหน้า · <a href="#" id="link-privacy" style="color:inherit">นโยบายความเป็นส่วนตัว</a></footer>
+
+<!-- selection dock -->
+<div class="dock" id="dock" hidden>
+  <span id="dock-txt">เลือก 0 รูป</span>
+  <button class="x" id="dock-clear" aria-label="ยกเลิกการเลือก"><svg class="i"><use href="#i-x"/></svg></button>
+  <button class="btn" id="dock-dl"><svg class="i"><use href="#i-dl"/></svg>ดาวน์โหลด</button>
+</div>
+
+<!-- lightbox -->
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true">
+  <div class="lb-top">
+    <button class="lb-btn" id="lb-close" aria-label="ปิด"><svg class="i"><use href="#i-x"/></svg></button>
+    <span id="lb-info"></span>
+    <button class="lb-btn" id="lb-sel"><svg class="i"><use href="#i-check"/></svg><span>เลือก</span></button>
+    <button class="lb-btn" id="lb-dl"><svg class="i"><use href="#i-dl"/></svg><span>ดาวน์โหลด</span></button>
+  </div>
+  <div class="lb-stage">
+    <img id="lb-img" alt="">
+    <button class="lb-btn lb-nav prev" id="lb-prev" aria-label="ก่อนหน้า"><svg class="i"><use href="#i-l"/></svg></button>
+    <button class="lb-btn lb-nav next" id="lb-next" aria-label="ถัดไป"><svg class="i"><use href="#i-r"/></svg></button>
+  </div>
+</div>
+
+<!-- consent -->
+<div class="modal" id="consent" hidden>
+  <div class="box">
+    <h3>ก่อนเริ่มค้นหา</h3>
+    <ul>
+      <li><span class="ic"><svg class="i"><use href="#i-face"/></svg></span><div><b>ใช้ใบหน้าเพื่อค้นหารูปเท่านั้น</b><br><span class="mute small">ไม่นำไปใช้ระบุตัวตนหรือวัตถุประสงค์อื่น</span></div></li>
+      <li><span class="ic"><svg class="i"><use href="#i-lock"/></svg></span><div><b>ประมวลผลบนเครื่องคุณ</b><br><span class="mute small">รูปหน้าไม่ถูกอัปโหลดหรือบันทึก</span></div></li>
+      <li><span class="ic"><svg class="i"><use href="#i-info"/></svg></span><div><b>ถอนความยินยอมได้ทุกเมื่อ</b><br><span class="mute small">ใบหน้าเป็นข้อมูลชีวภาพตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล</span></div></li>
+    </ul>
+    <label><input type="checkbox" id="consent-chk"> ฉันยินยอมให้ใช้ใบหน้าเพื่อค้นหารูป</label>
+    <div class="act"><button class="btn line" id="consent-no">ไม่ใช่ตอนนี้</button><button class="btn" id="consent-yes" disabled>ยินยอมและเริ่ม</button></div>
+  </div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script>
+/* ================= config ================= */
+const CFG = Object.assign({ EVENT_NAME: '', MODEL_BASE: 'models/', DRIVE_FOLDER_ID: '', DRIVE_API_KEY: '', INDEX_URL: '' }, window.APP_CONFIG || {});
+const MB = CFG.MODEL_BASE;
+const MODELS = {
+  // rec: int8 (~44 MB) if present, otherwise the full fp32 model (~166 MB)
+  search: { det: MB + 'det_500m.onnx', rec: [MB + 'w600k_r50_int8.onnx', MB + 'w600k_r50.onnx'] },  // small fast detector for selfies
+  admin:  { det: MB + 'det_10g.onnx',  rec: [MB + 'w600k_r50_int8.onnx', MB + 'w600k_r50.onnx'] },  // big detector finds small faces in group photos
+};
+if (CFG.EVENT_NAME) document.getElementById('event-name').textContent = CFG.EVENT_NAME;
+const GALLERY_MAX_SIDE = 1600, SELFIE_MAX_SIDE = 1024, THUMB_MAX_SIDE = 1280;
+const HIGH_CONF = 0.55;          // badge "ตรงมาก"
+const ANGLES = [
+  { guide: 'มองตรงที่กล้อง', label: 'หน้าตรง' },
+  { guide: 'หันหน้าไปทางซ้ายเล็กน้อย ◀', label: 'หันซ้าย' },
+  { guide: 'หันหน้าไปทางขวาเล็กน้อย ▶', label: 'หันขวา' },
+];
+
+/* ================= helpers ================= */
+const $ = (id) => document.getElementById(id);
+const show = (el, on = true) => { (typeof el === 'string' ? $(el) : el).hidden = !on; };
+function toast(msg, kind = '', ms = 2800) {
+  const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg; $('toasts').append(t);
+  setTimeout(() => t.remove(), ms);
+}
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+/* ================= face engine (wraps the worker) ================= */
+class FaceEngine {
+  constructor(models) { this.models = models; this.seq = 0; this.wait = new Map(); this.ready = null; this.isReady = false; }
+  init(onProgress) {
+    if (this.ready) { if (onProgress) this.onProgress = onProgress; return this.ready; }
+    this.onProgress = onProgress;
+    this.ready = new Promise(async (resolve, reject) => {
+      const gpu = !!(navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null));
+      this.w = new Worker('face_worker.js');
+      this.w.onmessage = ({ data: m }) => {
+        if (m.type === 'progress') this.onProgress && this.onProgress(m);
+        else if (m.type === 'ready') { this.isReady = true; resolve(m); }
+        else if (m.type === 'error' && m.id == null) { this.ready = null; this.w.terminate(); reject(new Error(m.message)); }
+        else { const p = this.wait.get(m.id); if (!p) return; this.wait.delete(m.id); m.type === 'error' ? p.reject(new Error(m.message)) : p.resolve(m.faces); }
+      };
+      this.w.postMessage({ type: 'init', det: new URL(this.models.det, location.href).href, rec: [].concat(this.models.rec).map(u => new URL(u, location.href).href), gpu });
+    });
+    return this.ready;
+  }
+  /** source: ImageBitmap | canvas. Returns faces (box/kps in source pixels). */
+  async embed(source, maxSide, maxFaces) {
+    const sw = source.videoWidth || source.width, sh = source.videoHeight || source.height;
+    const s = Math.min(1, maxSide / Math.max(sw, sh)), w = Math.round(sw * s), h = Math.round(sh * s);
+    const c = new OffscreenCanvas(w, h), g = c.getContext('2d'); g.drawImage(source, 0, 0, w, h);
+    const buf = g.getImageData(0, 0, w, h).data.buffer, id = ++this.seq;
+    const faces = await new Promise((resolve, reject) => { this.wait.set(id, { resolve, reject }); this.w.postMessage({ type: 'embed', id, w, h, buf, maxFaces }, [buf]); });
+    for (const f of faces) { f.box = f.box.map(v => v / s); f.kps = f.kps.map(v => v / s); }
+    return faces;
+  }
+}
+const engines = { search: new FaceEngine(MODELS.search), admin: new FaceEngine(MODELS.admin) };
+
+// progress for the search engine (first visit downloads the models once)
+function prepareSearch() {
+  const box = $('loadbox');
+  if (!engines.search.isReady) show(box);
+  return engines.search.init(p => {
+    show(box);
+    const pct = p.total ? p.loaded / p.total : 0;
+    $('load-bar').style.width = Math.round(pct * 100) + '%';
+    $('load-txt').textContent = `กำลังเตรียมระบบค้นหา ${Math.round(pct * 100)}% · ครั้งแรกครั้งเดียว ครั้งต่อไปเริ่มได้ทันที`;
+  }).then(r => { show(box, false); return r; }, e => { show(box, false); throw e; });
+}
+
+/* ================= storage (IndexedDB) ================= */
+const db = new Promise((res, rej) => {
+  const r = indexedDB.open('face-gallery', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id', autoIncrement: true });
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+async function tx(mode, fn) {
+  const d = await db; return new Promise((res, rej) => {
+    const t = d.transaction('photos', mode), out = fn(t.objectStore('photos'));
+    t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error);
+  });
+}
+const allPhotos = () => tx('readonly', s => s.getAll());
+const putPhoto = (p) => tx('readwrite', s => s.put(p));
+const wipe = () => tx('readwrite', s => s.clear());
+const toB64 = (f32) => { const b = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+const fromB64 = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Float32Array(u.buffer); };
+// index.json stores embeddings as int8 (512 bytes/face instead of 2 KB); cosine similarity changes by < 0.002
+function packEmb(f32) {
+  let m = 0; for (const v of f32) m = Math.max(m, Math.abs(v));
+  const q = new Int8Array(f32.length); for (let i = 0; i < q.length; i++) q[i] = Math.round(f32[i] / (m || 1) * 127);
+  return toB64(q);
+}
+function unpackEmb(x) {
+  if (x.emb) return fromB64(x.emb);                      // old float32 format
+  const b = atob(x.e8), out = new Float32Array(b.length); let n = 0;
+  for (let i = 0; i < b.length; i++) { let v = b.charCodeAt(i); if (v > 127) v -= 256; out[i] = v; n += v * v; }
+  n = Math.sqrt(n) || 1; for (let i = 0; i < out.length; i++) out[i] /= n;
+  return out;
+}
+
+/* ================= Google Drive (public folder + API key, no login) ================= */
+const DAPI = 'https://www.googleapis.com/drive/v3/files';
+const ALL_DRIVES = '&supportsAllDrives=true&includeItemsFromAllDrives=true';
+const drive = {
+  get key() { return localStorage.getItem('drive-key') || CFG.DRIVE_API_KEY; },
+  get folder() { return parseFolderId(localStorage.getItem('drive-folder') || CFG.DRIVE_FOLDER_ID); },
+};
+function parseFolderId(s) {
+  s = String(s || '').trim();
+  const m = s.match(/folders\/([\w-]+)/) || s.match(/[?&]id=([\w-]+)/);
+  return m ? m[1] : s;
+}
+function driveErr(status, j) {
+  const m = (j && j.error && j.error.message) || '';
+  if (/API key not valid/i.test(m)) return 'API key ไม่ถูกต้อง';
+  if (/has not been used|is disabled/i.test(m)) return 'ยังไม่ได้เปิดใช้ Google Drive API ในโปรเจกต์ของ key นี้';
+  if (/referer|referrer/i.test(m)) return 'key นี้ถูกจำกัดโดเมน — เพิ่มโดเมนเว็บนี้ในการตั้งค่า key';
+  if (status === 404) return 'ไม่พบไฟล์/โฟลเดอร์ — ตรวจ ID และตั้งแชร์เป็น “ทุกคนที่มีลิงก์”';
+  if (status === 403) return 'ไม่มีสิทธิ์เข้าถึง: ' + m;
+  return m || 'HTTP ' + status;
+}
+async function driveJson(url) {
+  const r = await fetch(url), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(driveErr(r.status, j));
+  return j;
+}
+/** all JPEG/PNG/WebP files in a folder and its sub-folders */
+async function driveList(folderId, key, onFolder) {
+  const out = [], queue = [{ id: folderId, path: '' }];
+  while (queue.length) {
+    const f = queue.shift(); onFolder && onFolder(f.path || '/', out.length);
+    let token = '';
+    do {
+      const q = `'${f.id}' in parents and trashed=false`;
+      const j = await driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${key}&pageSize=1000&fields=nextPageToken,files(id,name,mimeType)${ALL_DRIVES}${token ? '&pageToken=' + token : ''}`);
+      for (const x of j.files || []) {
+        if (x.mimeType === 'application/vnd.google-apps.folder') queue.push({ id: x.id, path: f.path + '/' + x.name });
+        else if (/^image\/(jpeg|png|webp)$/.test(x.mimeType)) out.push(x);
+      }
+      token = j.nextPageToken || '';
+    } while (token);
+  }
+  return out;
+}
+const driveMedia = (id, key = drive.key) => `${DAPI}/${id}?alt=media&key=${key}&supportsAllDrives=true`;
+const driveThumb = (id, w) => `https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
+const driveThumb2 = (id, w) => `https://lh3.googleusercontent.com/d/${id}=w${w}`;   // fallback host
+
+/* photo image url: Drive thumbnail, explicit url, or locally stored thumbnail blob */
+const srcCache = new Map();
+function photoSrc(p, big) {
+  if (p.driveId) return driveThumb(p.driveId, big ? 1600 : 480);
+  if (p.url) return p.url;
+  if (!srcCache.has(p.id)) srcCache.set(p.id, URL.createObjectURL(p.thumb));
+  return srcCache.get(p.id);
+}
+function setImg(img, p, big) {
+  img.src = photoSrc(p, big);
+  img.onerror = p.driveId ? () => { img.onerror = null; img.src = driveThumb2(p.driveId, big ? 1600 : 480); } : null;
+}
+
+/* ================= shared index (index.json on the site or in the Drive folder) ================= */
+let remotePhotos = [];
+function parseIndex(j, prefix) {
+  return (j.photos || []).map((p, i) => ({
+    id: prefix + i, name: p.name, driveId: p.driveId || null, url: p.url || null,
+    faces: p.faces.map(x => ({ box: x.box, emb: unpackEmb(x) })),
+  }));
+}
+async function loadRemoteIndex() {
+  let url = CFG.INDEX_URL;
+  if (!url) return;
+  try {
+    if (url === 'drive') {
+      if (!drive.folder || !drive.key) return;
+      const q = `'${drive.folder}' in parents and name='index.json' and trashed=false`;
+      const j = await driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${drive.key}&orderBy=modifiedTime desc&fields=files(id,modifiedTime)${ALL_DRIVES}`);
+      if (!j.files || !j.files.length) return;
+      url = driveMedia(j.files[0].id);      // newest index.json wins
+    }
+    const r = await fetch(url, { cache: 'no-cache' });
+    if (!r.ok) return;
+    remotePhotos = parseIndex(await r.json(), 'r');
+  } catch (e) { console.warn('โหลด index ไม่สำเร็จ', e); }
+}
+const remoteReady = loadRemoteIndex();
+/** everything searchable: shared index + this browser's own library (local copy wins on the same Drive file) */
+async function galleryPhotos() {
+  await remoteReady;
+  const local = await allPhotos(), localDrive = new Set(local.map(p => p.driveId).filter(Boolean));
+  return [...remotePhotos.filter(p => !p.driveId || !localDrive.has(p.driveId)), ...local];
+}
+
+/* ================= consent ================= */
+const CONSENT_KEY = 'face-consent-v1';
+let consentResolve = null;
+function needConsent() {
+  if (localStorage.getItem(CONSENT_KEY)) return Promise.resolve(true);
+  $('consent-chk').checked = false; $('consent-yes').disabled = true; show('consent');
+  return new Promise(r => consentResolve = r);
+}
+$('consent-chk').onchange = () => $('consent-yes').disabled = !$('consent-chk').checked;
+$('consent-yes').onclick = () => { localStorage.setItem(CONSENT_KEY, Date.now()); show('consent', false); consentResolve && consentResolve(true); prepareSearch().catch(() => {}); };
+$('consent-no').onclick = () => { show('consent', false); consentResolve && consentResolve(false); };
+$('link-privacy').onclick = (e) => {
+  e.preventDefault();
+  if (localStorage.getItem(CONSENT_KEY) && confirm('ถอนความยินยอมและล้างใบหน้าที่ใช้ค้นหาในหน้านี้?')) { localStorage.removeItem(CONSENT_KEY); clearQueries(); toast('ถอนความยินยอมแล้ว'); }
+  else if (!localStorage.getItem(CONSENT_KEY)) needConsent();
+};
+
+/* ================= search: query faces ================= */
+let queries = [];      // [{id, emb, canvas, label}]
+let qid = 0;
+async function addQuery(source, label) {
+  await prepareSearch();
+  const faces = await engines.search.embed(source, SELFIE_MAX_SIDE, 5);
+  if (!faces.length) { toast('ไม่พบใบหน้าในรูปนี้ ลองให้หน้าชัดและมีแสงมากขึ้น', 'warn', 3500); return false; }
+  const f = faces.sort((a, b) => (b.box[2] - b.box[0]) - (a.box[2] - a.box[0]))[0];   // largest face = the user
+  const [x1, y1, x2, y2] = f.box, pad = (x2 - x1) * 0.3, c = document.createElement('canvas'); c.width = c.height = 152;
+  c.getContext('2d').drawImage(source, x1 - pad, y1 - pad, x2 - x1 + 2 * pad, y2 - y1 + 2 * pad, 0, 0, 152, 152);
+  queries.push({ id: ++qid, emb: f.emb, canvas: c, label: label || 'รูปที่ ' + (queries.length + 1) });
+  renderQueries();
+  return true;
+}
+function renderQueries() {
+  const box = $('faces'); box.innerHTML = '';
+  for (const q of queries) {
+    const d = document.createElement('div'); d.className = 'face';
+    const x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', 'ลบ ' + q.label);
+    x.onclick = () => { queries = queries.filter(z => z !== q); renderQueries(); queries.length ? runSearch() : clearQueries(); };
+    d.append(q.canvas, x, document.createTextNode(q.label)); box.append(d);
+  }
+  if (queries.length) {
+    const add = document.createElement('label'); add.className = 'face add';
+    add.innerHTML = '<div>+</div>เพิ่มมุม';
+    add.onclick = (e) => { e.preventDefault(); $('selfie-file').click(); };
+    box.append(add);
+  }
+  show(box, queries.length > 0);
+  show('tip', queries.length === 1);
+  show('choices', queries.length === 0 && $('cam-panel').hidden);
+  show('hero', queries.length === 0);
+}
+function clearQueries() {
+  queries = []; lastScores = []; selected.clear(); renderQueries(); show('card-results', false); updateDock();
+}
+
+$('selfie-file').onchange = async (e) => {
+  const files = [...e.target.files]; e.target.value = '';
+  if (!files.length || !(await needConsent())) return;
+  showResultsLoading();
+  let added = 0;
+  for (const f of files) {
+    try { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); if (await addQuery(b)) added++; }
+    catch (err) { toast('เปิดรูปไม่ได้: ' + err.message, 'warn'); }
+  }
+  if (queries.length) runSearch(); else show('card-results', false);
+};
+// drag & drop a selfie
+for (const ev of ['dragover', 'dragleave', 'drop']) $('drop-selfie').addEventListener(ev, (e) => {
+  e.preventDefault(); $('drop-selfie').classList.toggle('drag', ev === 'dragover');
+  if (ev === 'drop' && e.dataTransfer.files.length) { $('selfie-file').files = e.dataTransfer.files; $('selfie-file').onchange({ target: $('selfie-file') }); }
+});
+
+/* ================= camera (guided 3 angles) ================= */
+let stream = null, facing = 'user', angle = 0, snapping = false;
+async function openCam() {
+  if (!(await needConsent())) return;
+  if (!navigator.mediaDevices?.getUserMedia) { toast('เบราว์เซอร์นี้ใช้กล้องไม่ได้ ลองเลือกรูปจากเครื่องแทน', 'warn', 3500); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
+  } catch (err) { toast('ไม่ได้รับอนุญาตให้ใช้กล้อง ลองเลือกรูปจากเครื่องแทน', 'warn', 3500); return; }
+  $('cam').srcObject = stream; $('cam').style.transform = facing === 'user' ? 'scaleX(-1)' : 'none';
+  show('choices', false); show('cam-panel'); show('hero', false);
+  angle = queries.length ? Math.min(queries.length, 2) : 0; updateGuide();
+  $('cam-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  prepareSearch().catch(err => toast('โหลดระบบค้นหาไม่สำเร็จ: ' + err.message, 'warn', 4000));
+}
+function closeCam() {
+  if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
+  show('cam-panel', false); renderQueries();
+}
+function updateGuide() {
+  $('cam-guide').textContent = ANGLES[angle].guide;
+  [...$('angle-dots').children].forEach((d, i) => d.className = i < angle ? 'done' : i === angle ? 'now' : '');
+}
+$('btn-open-cam').onclick = openCam;
+$('btn-cam-close').onclick = () => { closeCam(); if (queries.length) runSearch(); };
+$('btn-cam-flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; if (stream) stream.getTracks().forEach(t => t.stop()); await openCam(); };
+$('btn-snap').onclick = async () => {
+  if (snapping) return; snapping = true;
+  const v = $('cam'), c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  const fl = $('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+  $('oval').style.borderColor = '#fbbf24';
+  try {
+    if (await addQuery(c, ANGLES[angle].label)) {
+      $('oval').style.borderColor = '#4ade80';
+      angle++;
+      if (angle >= ANGLES.length) { await sleep(300); closeCam(); runSearch(); toast('ถ่ายครบ 3 มุมแล้ว', 'ok'); }
+      else { updateGuide(); if (angle === 1) runSearch(); }   // show first results right away
+    }
+  } catch (err) { toast(err.message, 'warn', 4000); }
+  await sleep(250); $('oval').style.borderColor = ''; snapping = false;
+};
+
+/* ================= matching + results ================= */
+let lastScores = [], threshold = 0.40, view = [];
+const selected = new Set();
+function showResultsLoading() {
+  show('card-results'); show('res-empty', false); show('res-tools', false); $('res-count').textContent = '';
+  $('results').innerHTML = '<div class="skel"></div>'.repeat(8);
+}
+async function runSearch() {
+  if (!queries.length) return;
+  showResultsLoading();
+  const photos = await galleryPhotos(), D = 512;
+  // photo score = best cosine similarity between any query view and any face in the photo
+  lastScores = photos.map(p => {
+    let best = -1;
+    for (const f of p.faces) for (const q of queries) { let s = 0; for (let i = 0; i < D; i++) s += f.emb[i] * q.emb[i]; if (s > best) best = s; }
+    return { p, score: best };
+  }).sort((a, b) => b.score - a.score);
+  await sleep(250);   // let the skeleton register so the update feels intentional
+  renderResults(photos.length);
+  $('card-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function renderResults(total) {
+  view = lastScores.filter(r => r.score >= threshold);
+  $('res-count').textContent = view.length ? `· ${view.length} รูป` : '';
+  const grid = $('results'); grid.innerHTML = '';
+  view.forEach((r, i) => grid.append(tile(r.p, r.score, i)));
+  show('res-tools', view.length > 0);
+  const empty = $('res-empty');
+  if (!view.length) {
+    const noLib = total === 0 || !lastScores.length;
+    empty.innerHTML = noLib
+      ? '<div class="ic"><svg><use href="#i-img"/></svg></div><b>ยังไม่มีรูปในงาน</b>ผู้จัดงานยังไม่ได้อัปโหลดรูป ลองกลับมาใหม่ภายหลัง'
+      : `<div class="ic"><svg><use href="#i-search"/></svg></div><b>ยังไม่พบรูปของคุณ</b>ลองเพิ่มรูปหน้าอีกมุม${threshold > 0.33 ? ' หรือเลือกโหมด “กว้าง” ด้านบน' : ''}`;
+  }
+  show(empty, !view.length);
+  updateDock();
+}
+function tile(p, score, idx) {
+  const d = document.createElement('div'); d.className = 'tile' + (selected.has(p.id) ? ' sel' : ''); d.tabIndex = 0;
+  const img = document.createElement('img'); img.loading = 'lazy'; img.alt = p.name; img.referrerPolicy = 'no-referrer'; setImg(img, p);
+  d.append(img);
+  if (score != null) {
+    const b = document.createElement('span'); b.className = 'badge' + (score >= HIGH_CONF ? ' hi' : '');
+    b.textContent = score >= HIGH_CONF ? 'ตรงมาก' : 'น่าจะใช่'; d.append(b);
+    const ck = document.createElement('span'); ck.className = 'check'; ck.innerHTML = '<svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg>';
+    ck.onclick = (e) => { e.stopPropagation(); toggleSel(p.id, d); };
+    d.append(ck);
+    d.onclick = () => openLb(idx);
+    d.onkeydown = (e) => { if (e.key === 'Enter') openLb(idx); if (e.key === ' ') { e.preventDefault(); toggleSel(p.id, d); } };
+  } else {
+    const b = document.createElement('span'); b.className = 'badge'; b.textContent = p.faces.length + ' หน้า'; d.append(b);
+  }
+  return d;
+}
+function toggleSel(id, el) {
+  selected.has(id) ? selected.delete(id) : selected.add(id);
+  if (el) el.classList.toggle('sel', selected.has(id));
+  updateDock();
+}
+function updateDock() {
+  const n = [...selected].filter(id => view.some(r => r.p.id === id)).length;
+  $('dock-txt').textContent = `เลือก ${n} รูป`;
+  show('dock', n > 0 && !$('view-search').hidden);
+  $('btn-select-all').textContent = n && n === view.length ? 'ยกเลิกทั้งหมด' : 'เลือกทั้งหมด';
+}
+$('btn-select-all').onclick = () => {
+  const all = view.length && view.every(r => selected.has(r.p.id));
+  view.forEach(r => all ? selected.delete(r.p.id) : selected.add(r.p.id));
+  renderResults();
+};
+$('dock-clear').onclick = () => { selected.clear(); renderResults(); };
+$('dock-dl').onclick = async () => {
+  const items = view.filter(r => selected.has(r.p.id));
+  toast(`กำลังดาวน์โหลด ${items.length} รูป...`);
+  for (const r of items) { await download(r.p); await sleep(300); }
+};
+$('strict').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  [...$('strict').children].forEach(x => x.classList.toggle('on', x === b));
+  threshold = +b.dataset.v; if (queries.length) renderResults();
+};
+async function download(p) {
+  let blob;
+  try {
+    if (p.driveId) { const r = await fetch(driveMedia(p.driveId)); if (!r.ok) throw new Error(r.status); blob = await r.blob(); }   // original full-size file
+    else blob = p.thumb && !p.url ? p.thumb : await (await fetch(photoSrc(p, true))).blob();
+  } catch (e) {
+    if (p.driveId) { open(`https://drive.google.com/uc?export=download&id=${p.driveId}`, '_blank'); return; }
+    toast('ดาวน์โหลดไม่สำเร็จ', 'warn'); return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = p.name || 'photo.jpg';
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ================= lightbox ================= */
+let lbIdx = 0;
+function openLb(i) { lbIdx = i; renderLb(); show('lb'); document.body.style.overflow = 'hidden'; $('lb-close').focus(); }
+function closeLb() { show('lb', false); document.body.style.overflow = ''; }
+function renderLb() {
+  const r = view[lbIdx]; if (!r) return closeLb();
+  setImg($('lb-img'), r.p, true);
+  $('lb-info').textContent = `${lbIdx + 1} / ${view.length}`;
+  $('lb-sel').querySelector('span').textContent = selected.has(r.p.id) ? 'เลือกแล้ว' : 'เลือก';
+  $('lb-sel').style.background = selected.has(r.p.id) ? 'var(--acc)' : '';
+}
+const lbStep = (d) => { lbIdx = (lbIdx + d + view.length) % view.length; renderLb(); };
+$('lb-close').onclick = closeLb;
+$('lb-prev').onclick = () => lbStep(-1);
+$('lb-next').onclick = () => lbStep(1);
+$('lb-dl').onclick = () => download(view[lbIdx].p);
+$('lb-sel').onclick = () => { toggleSel(view[lbIdx].p.id); renderLb(); renderResultsKeepScroll(); };
+function renderResultsKeepScroll() { const y = scrollY; renderResults(); scrollTo(0, y); }
+$('lb').addEventListener('click', (e) => { if (e.target.classList.contains('lb-stage')) closeLb(); });
+document.addEventListener('keydown', (e) => {
+  if ($('lb').hidden) return;
+  if (e.key === 'Escape') closeLb(); if (e.key === 'ArrowLeft') lbStep(-1); if (e.key === 'ArrowRight') lbStep(1);
+});
+// swipe on touch screens
+let tx0 = null;
+$('lb').addEventListener('touchstart', (e) => tx0 = e.touches[0].clientX, { passive: true });
+$('lb').addEventListener('touchend', (e) => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0; if (Math.abs(dx) > 50) lbStep(dx < 0 ? 1 : -1); tx0 = null; });
+
+/* ================= admin ================= */
+async function thumbBlob(bmp) {
+  const s = Math.min(1, THUMB_MAX_SIDE / Math.max(bmp.width, bmp.height));
+  const c = new OffscreenCanvas(Math.round(bmp.width * s), Math.round(bmp.height * s));
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.convertToBlob({ type: 'image/jpeg', quality: 0.85 });
+}
+/**
+ * Shared indexing loop. load(item) -> Promise<Blob>; record(item, bmp) -> extra fields for the stored photo.
+ * The next item's download starts while the current one is being processed.
+ */
+let stopFlag = false;
+async function runIndex(items, ui, load, record) {
+  const box = $(ui + '-box'), bar = $(ui + '-bar'), msg = $(ui + '-msg'); show(box); bar.style.width = '0';
+  let nFaces = 0, done = 0, failed = 0; stopFlag = false;
+  try {
+    await engines.admin.init(p => { msg.textContent = `กำลังโหลดโมเดล ${Math.round(p.loaded / p.total * 100)}%`; bar.style.width = Math.round(p.loaded / p.total * 100) + '%'; });
+    const t0 = performance.now();
+    let next = items.length ? load(items[0]).catch(e => e) : null;
+    for (let i = 0; i < items.length && !stopFlag; i++) {
+      const cur = await next;
+      next = i + 1 < items.length ? load(items[i + 1]).catch(e => e) : null;
+      const el = (performance.now() - t0) / 1000, eta = i ? Math.round(el / i * (items.length - i)) : null;
+      msg.textContent = `กำลังหาใบหน้า ${i + 1}/${items.length}${eta != null ? ` · เหลืออีกประมาณ ${eta >= 90 ? Math.round(eta / 60) + ' นาที' : eta + ' วินาที'}` : ''}`;
+      try {
+        if (cur instanceof Error) throw cur;
+        const bmp = await createImageBitmap(cur, { imageOrientation: 'from-image' });
+        const faces = await engines.admin.embed(bmp, GALLERY_MAX_SIDE);
+        // drop tiny faces (< 24 px wide at full res) — their embeddings are unreliable
+        const kept = faces.filter(f => f.box[2] - f.box[0] >= 24).map(f => ({ box: f.box.map(Math.round), score: f.score, emb: f.emb }));
+        await putPhoto({ ...(await record(items[i], bmp)), faces: kept });
+        nFaces += kept.length; done++; bmp.close();
+      } catch (err) { failed++; console.warn(items[i].name, err); }
+      bar.style.width = Math.round((i + 1) / items.length * 100) + '%';
+    }
+    toast(`${stopFlag ? 'หยุดแล้ว · ' : ''}เพิ่ม ${done} รูป · พบ ${nFaces} ใบหน้า${failed ? ` · ข้าม ${failed} รูปที่เปิดไม่ได้` : ''}`, failed ? 'warn' : 'ok', 4000);
+  } catch (err) { toast('ผิดพลาด: ' + err.message, 'warn', 5000); }
+  show(box, false); renderLibrary();
+}
+function indexFiles(files) {
+  files = files.filter(f => f.type.startsWith('image/')); if (!files.length) return;
+  return runIndex(files, 'idx', async f => f, async (f, bmp) => ({ name: f.name, thumb: await thumbBlob(bmp) }));
+}
+
+/* --- Drive sync --- */
+$('drv-folder').value = localStorage.getItem('drive-folder') || CFG.DRIVE_FOLDER_ID;
+$('drv-key').value = localStorage.getItem('drive-key') || CFG.DRIVE_API_KEY;
+$('btn-drive-sync').onclick = async () => {
+  const folder = parseFolderId($('drv-folder').value), key = $('drv-key').value.trim();
+  if (!folder || !key) return toast('ใส่ลิงก์โฟลเดอร์และ API key ก่อน', 'warn');
+  localStorage.setItem('drive-folder', folder); localStorage.setItem('drive-key', key);
+  const btn = $('btn-drive-sync'); btn.disabled = true; show('btn-drive-stop');
+  try {
+    show('drv-box'); $('drv-bar').style.width = '0';
+    const files = await driveList(folder, key, (path, n) => $('drv-msg').textContent = `กำลังอ่านรายชื่อไฟล์ ${path} (${n} รูป)`);
+    const have = new Set((await allPhotos()).map(p => p.driveId).filter(Boolean));
+    const todo = files.filter(f => !have.has(f.id));
+    if (!files.length) toast('ไม่พบรูป JPG/PNG/WebP ในโฟลเดอร์นี้', 'warn', 4000);
+    else if (!todo.length) toast(`รูปทั้ง ${files.length} รูปประมวลผลครบแล้ว`, 'ok');
+    else {
+      toast(`พบรูปใหม่ ${todo.length} จาก ${files.length} รูป`);
+      await runIndex(todo, 'drv',
+        async f => { const r = await fetch(driveMedia(f.id, key)); if (!r.ok) throw new Error(driveErr(r.status, await r.json().catch(() => ({})))); return r.blob(); },
+        async f => ({ name: f.name, driveId: f.id }));
+    }
+  } catch (err) { toast(err.message, 'warn', 6000); }
+  show('drv-box', false); btn.disabled = false; show('btn-drive-stop', false);
+};
+$('btn-drive-stop').onclick = () => { stopFlag = true; $('drv-msg').textContent = 'กำลังหยุดหลังรูปปัจจุบัน...'; };
+$('gallery-files').onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; indexFiles(f); };
+for (const ev of ['dragover', 'dragleave', 'drop']) $('drop-gallery').addEventListener(ev, (e) => {
+  e.preventDefault(); $('drop-gallery').classList.toggle('drag', ev === 'dragover');
+  if (ev === 'drop') indexFiles([...e.dataTransfer.files]);
+});
+async function renderLibrary() {
+  const photos = await allPhotos(), faces = photos.reduce((a, p) => a + p.faces.length, 0);
+  $('st-photos').textContent = photos.length.toLocaleString(); $('st-faces').textContent = faces.toLocaleString();
+  $('st-avg').textContent = photos.length ? (faces / photos.length).toFixed(1) : '0';
+  $('lib-note').textContent = photos.length > 60 ? 'แสดง 60 รูปล่าสุด' : '';
+  $('library').innerHTML = '';
+  for (const p of photos.slice(-60).reverse()) $('library').append(tile(p));
+  show('lib-empty', !photos.length);
+}
+$('btn-export').onclick = async () => {
+  const photos = await allPhotos();
+  if (!photos.length) return toast('คลังยังว่างอยู่', 'warn');
+  const out = { format: 'face-index/2', model: 'w600k_r50', photos: photos.map(p => ({ name: p.name, driveId: p.driveId || undefined, url: p.url || undefined, faces: p.faces.map(f => ({ box: f.box, e8: packEmb(f.emb) })) })) };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' })); a.download = 'index.json'; a.click();
+};
+$('import-file').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); let n = 0;
+    for (const p of j.photos) {
+      await putPhoto({ name: p.name, driveId: p.driveId || undefined, url: p.driveId ? undefined : (p.url || 'photos/' + p.name), faces: p.faces.map(x => ({ box: x.box, emb: unpackEmb(x) })) }); n++;
+    }
+    toast(`นำเข้า ${n} รูปแล้ว`, 'ok'); renderLibrary();
+  } catch (err) { toast('ไฟล์ไม่ถูกต้อง: ' + err.message, 'warn', 4000); }
+};
+$('btn-wipe').onclick = async () => { if (confirm('ลบรูปและข้อมูลใบหน้าทั้งหมดในคลังนี้? กู้คืนไม่ได้')) { await wipe(); srcCache.clear(); renderLibrary(); toast('ลบคลังแล้ว'); } };
+
+/* ================= routing ================= */
+function route() {
+  const admin = location.hash === '#admin';
+  show('view-search', !admin); show('view-admin', admin);
+  show('nav-admin', !admin); show('nav-search', admin);
+  if (admin) { renderLibrary(); if (stream) closeCam(); }
+  updateDock(); scrollTo(0, 0);
+}
+$('nav-admin').onclick = () => location.hash = 'admin';
+$('nav-search').onclick = () => location.hash = '';
+addEventListener('hashchange', route);
+route();
+
+// warm the search models in the background for returning users (already consented)
+if (localStorage.getItem(CONSENT_KEY) && !navigator.connection?.saveData) {
+  (window.requestIdleCallback || setTimeout)(() => engines.search.init().catch(() => {}));
+}
+</script>
+</body>
+</html>
