@@ -435,7 +435,7 @@
     <button class="lb-btn" id="lb-dl"><svg class="i"><use href="#i-dl"/></svg><span>ดาวน์โหลด</span></button>
   </div>
   <div class="lb-stage">
-    <img id="lb-img" alt="">
+    <img id="lb-img" alt="" referrerpolicy="no-referrer">
     <button class="lb-btn lb-nav prev" id="lb-prev" aria-label="ก่อนหน้า"><svg class="i"><use href="#i-l"/></svg></button>
     <button class="lb-btn lb-nav next" id="lb-next" aria-label="ถัดไป"><svg class="i"><use href="#i-r"/></svg></button>
   </div>
@@ -634,7 +634,17 @@ async function waitStoppable(ms, label) {
     dlStatus && dlStatus(`${label} · ลองต่อใน ${Math.ceil(left / 1000)} วินาที`); await sleep(Math.min(1000, left));
   }
 }
+async function imgFetch(u) {
+  // no Referer: Google's image hosts answer 429 to requests referred from a site that loads many images
+  try { const r = await fetch(u, { referrerPolicy: 'no-referrer', credentials: 'omit' }); if (r.ok) { const b = await r.blob(); if (b.size && b.type.startsWith('image/')) return b; } } catch {}
+  return null;
+}
 async function driveBlobOnce(f, key) {
+  // 1) Drive's image host first: fast, not throttled like API downloads, and ≤2048 px is more than
+  //    face detection uses (GALLERY_MAX_SIDE = 1600)
+  const fast = await imgFetch(`https://lh3.googleusercontent.com/d/${f.id}=s2048`);
+  if (fast) return fast;
+  // 2) the original file through the Drive API, retried on rate limits
   let err;
   for (let a = 0; a < 3; a++) {
     if (a) await sleep(1500 * 2 ** (a - 1) + Math.random() * 500);
@@ -648,9 +658,8 @@ async function driveBlobOnce(f, key) {
       if (!transient) { err.permanent = true; return Promise.reject(err); }
     } catch (e) { err = new Error('Google จำกัดการดาวน์โหลดชั่วคราว (ดึงรูปถี่เกินไป) หรือเน็ตหลุด'); }
   }
-  for (const u of [driveThumb2(f.id, 2048), driveThumb(f.id, 2048)]) {
-    try { const r = await fetch(u); if (r.ok) { const b = await r.blob(); if (b.size && b.type.startsWith('image/')) return b; } } catch {}
-  }
+  const last = await imgFetch(driveThumb(f.id, 2048));
+  if (last) return last;
   throw err || new Error('โหลดรูปจาก Drive ไม่ได้');
 }
 async function driveBlob(f, key) {
