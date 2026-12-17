@@ -99,6 +99,11 @@
 
   /* progress */
   .loadbox { margin-top:14px; background:var(--acc-soft); border-radius:12px; padding:12px 14px; font-size:14px; }
+  .failbox { margin-top:12px; background:#fff4e5; color:#7a4300; border-radius:12px; padding:10px 14px; font-size:14px; }
+  .failbox summary { cursor:pointer; font-weight:600; }
+  .failbox ul { margin:8px 0 6px; padding-left:20px; max-height:220px; overflow:auto; }
+  .failbox li { margin:2px 0; word-break:break-all; }
+  .failbox p { margin:0; font-size:13px; opacity:.85; }
   .track { height:8px; background:#d6e3f7; border-radius:99px; overflow:hidden; margin-top:8px; }
   .track i { display:block; height:100%; width:0; background:var(--acc); border-radius:99px; transition:width .2s; }
 
@@ -351,6 +356,7 @@
         <button class="btn line" id="btn-copy-link" style="margin-left:auto">คัดลอกลิงก์งานนี้</button>
       </div>
       <div class="loadbox" id="drv-box" hidden><span id="drv-msg"></span><div class="track"><i id="drv-bar"></i></div></div>
+      <details class="failbox" id="drv-fail" hidden><summary></summary><ul></ul><p>กด “ซิงก์รูปของงานนี้” อีกครั้งเพื่อลองเฉพาะรูปที่ยังไม่เข้า (รูปที่เข้าแล้วจะไม่ทำซ้ำ)</p></details>
       <div class="tip" style="background:var(--acc-soft);color:var(--acc-dark)"><svg class="i"><use href="#i-info"/></svg><span>ซิงก์เสร็จแล้ว กด <b>ส่งออก index.json</b> ด้านล่าง แล้วอัปโหลดไฟล์นั้นเข้า<b>โฟลเดอร์ของงานนั้น</b> คนที่เลือกงานนี้จะค้นเจอรูปใหม่ทันที (ระบบใช้ index.json ที่ใหม่ที่สุดในโฟลเดอร์เสมอ) · ลิงก์งานใช้ทำ QR ติดหน้างานได้ คนสแกนจะเข้างานนั้นตรง ๆ</span></div>
     </div>
     <div class="card">
@@ -396,6 +402,7 @@
         <input type="file" id="gallery-files" accept="image/*" multiple hidden>
       </label>
       <div class="loadbox" id="idx-box" hidden><span id="idx-msg"></span><div class="track"><i id="idx-bar"></i></div></div>
+      <details class="failbox" id="idx-fail" hidden><summary></summary><ul></ul><p>แก้ไฟล์ตามเหตุผลด้านบน แล้วเลือกเฉพาะรูปเหล่านั้นเข้ามาใหม่</p></details>
       <div class="row" style="margin-top:14px">
         <label class="btn soft">นำเข้า index.json<input type="file" id="import-file" accept=".json" hidden></label>
         <button class="btn soft" id="btn-export">ส่งออก index.json</button>
@@ -592,7 +599,7 @@ async function driveJson(url) {
 }
 /** all JPEG/PNG/WebP files in a folder and its sub-folders */
 async function driveList(folderId, key, onFolder) {
-  const out = [], queue = [{ id: folderId, path: '' }];
+  const out = [], queue = [{ id: folderId, path: '' }]; out.skipped = [];   // images in formats browsers can't decode (HEIC, RAW...)
   while (queue.length) {
     const f = queue.shift(); onFolder && onFolder(f.path || '/', out.length);
     let token = '';
@@ -602,6 +609,7 @@ async function driveList(folderId, key, onFolder) {
       for (const x of j.files || []) {
         if (x.mimeType === 'application/vnd.google-apps.folder') queue.push({ id: x.id, path: f.path + '/' + x.name });
         else if (/^image\/(jpeg|png|webp)$/.test(x.mimeType)) out.push(x);
+        else if (x.mimeType.startsWith('image/') || /\.(heic|heif|dng|cr2|cr3|nef|arw|raf|tiff?)$/i.test(x.name)) out.skipped.push(x);
       }
       token = j.nextPageToken || '';
     } while (token);
@@ -611,6 +619,53 @@ async function driveList(folderId, key, onFolder) {
 const driveMedia = (id, key = drive.key) => `${DAPI}/${id}?alt=media&key=${key}&supportsAllDrives=true`;
 const driveThumb = (id, w) => `https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
 const driveThumb2 = (id, w) => `https://lh3.googleusercontent.com/d/${id}=w${w}`;   // fallback host
+/**
+ * Download one Drive photo for indexing. Retries rate-limit / server / network errors with backoff
+ * (Drive often answers 403 rateLimitExceeded or 5xx when many files are pulled in a row),
+ * then falls back to Drive's public image host (≤2048 px, plenty for face detection).
+ */
+// Google blocks an IP for a while ("We're sorry… automated queries", 403/429 without CORS → "Failed to fetch")
+// when public files are downloaded too fast. So: pace downloads, and when several in a row fail, pause and retry.
+const DL_GAP_MS = 900;            // minimum time between two download starts
+let dlLast = 0, dlStreak = 0;     // consecutive failed downloads
+let dlStatus = null;              // (text) => void, set by the sync UI to show pause messages
+async function waitStoppable(ms, label) {
+  for (let left = ms; left > 0 && !stopFlag; left -= 1000) {
+    dlStatus && dlStatus(`${label} · ลองต่อใน ${Math.ceil(left / 1000)} วินาที`); await sleep(Math.min(1000, left));
+  }
+}
+async function driveBlobOnce(f, key) {
+  let err;
+  for (let a = 0; a < 3; a++) {
+    if (a) await sleep(1500 * 2 ** (a - 1) + Math.random() * 500);
+    const gap = dlLast + DL_GAP_MS - Date.now(); if (gap > 0) await sleep(gap); dlLast = Date.now();
+    try {
+      const r = await fetch(driveMedia(f.id, key));
+      if (r.ok) { const b = await r.blob(); if (b.size) return b; err = new Error('Drive ส่งไฟล์ว่างมา'); continue; }
+      const j = await r.json().catch(() => ({})), reason = ((j.error && j.error.errors) || []).map(e => e.reason).join(',');
+      err = new Error(driveErr(r.status, j));
+      const transient = r.status === 429 || r.status >= 500 || /rate|quota|limit|backend/i.test(reason + (j.error && j.error.message || ''));
+      if (!transient) { err.permanent = true; return Promise.reject(err); }
+    } catch (e) { err = new Error('Google จำกัดการดาวน์โหลดชั่วคราว (ดึงรูปถี่เกินไป) หรือเน็ตหลุด'); }
+  }
+  for (const u of [driveThumb2(f.id, 2048), driveThumb(f.id, 2048)]) {
+    try { const r = await fetch(u); if (r.ok) { const b = await r.blob(); if (b.size && b.type.startsWith('image/')) return b; } } catch {}
+  }
+  throw err || new Error('โหลดรูปจาก Drive ไม่ได้');
+}
+async function driveBlob(f, key) {
+  for (let pause = 0; ; pause++) {
+    try { const b = await driveBlobOnce(f, key); dlStreak = 0; return b; }
+    catch (e) {
+      if (e.permanent || stopFlag) throw e;
+      dlStreak++;
+      // a single odd failure: give up on this photo. Several in a row: Google is blocking → wait it out (1, 2, 4, 8, 10 min)
+      if (dlStreak < 3 || pause >= 5) throw e;
+      await waitStoppable(60000 * Math.min(2 ** pause, 10), 'Google จำกัดการดาวน์โหลดชั่วคราว ระบบพักรอให้อัตโนมัติ');
+      if (stopFlag) throw e;
+    }
+  }
+}
 
 /* photo image url: Drive thumbnail, explicit url, or locally stored thumbnail blob */
 const srcCache = new Map();
@@ -1039,9 +1094,29 @@ async function thumbBlob(bmp) {
  * The next item's download starts while the current one is being processed.
  */
 let stopFlag = false;
-async function runIndex(items, ui, load, record) {
+/** decode any browser-readable image; falls back to <img> for files createImageBitmap rejects */
+async function toBitmap(blob, name = '') {
+  if (/\.(heic|heif)$/i.test(name) || /heic|heif/i.test(blob.type)) throw new Error('ไฟล์ HEIC จาก iPhone เบราว์เซอร์เปิดไม่ได้ ต้องแปลงเป็น JPG ก่อน');
+  if (!blob.size) throw new Error('ไฟล์ว่าง (0 ไบต์) อาจอัปโหลดไม่ครบ');
+  try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); }
+  catch {
+    const url = URL.createObjectURL(blob);
+    try { const im = new Image(); im.src = url; await im.decode(); return await createImageBitmap(im); }
+    catch { throw new Error('เปิดไฟล์รูปไม่ได้ ไฟล์อาจเสียหรืออัปโหลดไม่ครบ ลองเปิดดูใน Drive/เครื่อง แล้วอัปโหลดใหม่'); }
+    finally { URL.revokeObjectURL(url); }
+  }
+}
+function showFails(ui, fails) {
+  const box = $(ui + '-fail'); if (!box) return;
+  show(box, fails.length > 0); if (!fails.length) return;
+  box.querySelector('summary').textContent = `มี ${fails.length} รูปที่นำเข้าไม่ได้ · กดดูชื่อไฟล์และสาเหตุ`;
+  const ul = box.querySelector('ul'); ul.innerHTML = '';
+  for (const f of fails) { const li = document.createElement('li'); li.textContent = `${f.name}: ${f.why}`; ul.append(li); }
+}
+async function runIndex(items, ui, load, record, pre = []) {
   const box = $(ui + '-box'), bar = $(ui + '-bar'), msg = $(ui + '-msg'); show(box); bar.style.width = '0';
   let nFaces = 0, done = 0, failed = 0; stopFlag = false;
+  const fails = [...pre]; showFails(ui, fails);
   try {
     await engines.admin.init(p => { msg.textContent = `กำลังโหลดโมเดล ${Math.round(p.loaded / p.total * 100)}%`; bar.style.width = Math.round(p.loaded / p.total * 100) + '%'; });
     const t0 = performance.now();
@@ -1053,16 +1128,21 @@ async function runIndex(items, ui, load, record) {
       msg.textContent = `กำลังหาใบหน้า ${i + 1}/${items.length}${eta != null ? ` · เหลืออีกประมาณ ${eta >= 90 ? Math.round(eta / 60) + ' นาที' : eta + ' วินาที'}` : ''}`;
       try {
         if (cur instanceof Error) throw cur;
-        const bmp = await createImageBitmap(cur, { imageOrientation: 'from-image' });
-        const faces = await engines.admin.embed(bmp, GALLERY_MAX_SIDE);
+        const bmp = await toBitmap(cur, items[i].name);
+        let faces;
+        try { faces = await engines.admin.embed(bmp, GALLERY_MAX_SIDE); }
+        catch (e) { bmp.close(); throw new Error('ระบบหาใบหน้าประมวลผลรูปนี้ไม่ได้ (' + (e.message || e) + ')'); }
         // drop tiny faces (< 24 px wide at full res) — their embeddings are unreliable
         const kept = faces.filter(f => f.box[2] - f.box[0] >= 24).map(f => ({ box: f.box.map(Math.round), score: f.score, emb: f.emb }));
         await putPhoto({ ...(await record(items[i], bmp)), faces: kept });
         nFaces += kept.length; done++; bmp.close();
-      } catch (err) { failed++; console.warn(items[i].name, err); }
+      } catch (err) {
+        failed++; console.warn(items[i].name, err);
+        fails.push({ name: items[i].name, why: (err && err.message) || String(err) }); showFails(ui, fails);
+      }
       bar.style.width = Math.round((i + 1) / items.length * 100) + '%';
     }
-    toast(`${stopFlag ? 'หยุดแล้ว · ' : ''}เพิ่ม ${done} รูป · พบ ${nFaces} ใบหน้า${failed ? ` · ข้าม ${failed} รูปที่เปิดไม่ได้` : ''}`, failed ? 'warn' : 'ok', 4000);
+    toast(`${stopFlag ? 'หยุดแล้ว · ' : ''}เพิ่ม ${done} รูป · พบ ${nFaces} ใบหน้า${failed ? ` · นำเข้าไม่ได้ ${failed} รูป (ดูรายชื่อในกล่องสีส้ม)` : ''}`, failed ? 'warn' : 'ok', 5000);
   } catch (err) { toast('ผิดพลาด: ' + err.message, 'warn', 5000); }
   show(box, false); renderLibrary();
 }
@@ -1165,7 +1245,7 @@ $('btn-copy-link').onclick = async () => {
 };
 
 function indexFiles(files) {
-  files = files.filter(f => f.type.startsWith('image/')); if (!files.length || !needAdmEvent()) return;
+  files = files.filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)); if (!files.length || !needAdmEvent()) return;
   const ev = admEvent();
   return runIndex(files, 'idx', async f => f, async (f, bmp) => ({ name: f.name, event: ev, thumb: await thumbBlob(bmp) }));
 }
@@ -1185,15 +1265,19 @@ $('btn-drive-sync').onclick = async () => {
     const files = await driveList(folder, key, (path, n) => $('drv-msg').textContent = `กำลังอ่านรายชื่อไฟล์ ${path} (${n} รูป)`);
     const have = new Set((await allPhotos()).filter(p => photoEvent(p) === folder).map(p => p.driveId).filter(Boolean));
     const todo = files.filter(f => !have.has(f.id));
+    const skipped = files.skipped.map(f => ({ name: f.name, why: 'ไฟล์ ' + (f.name.split('.').pop() || f.mimeType).toUpperCase() + ' เบราว์เซอร์เปิดไม่ได้ แปลงเป็น JPG แล้วอัปโหลดแทน' }));
+    showFails('drv', skipped);
     if (!files.length) toast('ไม่พบรูป JPG/PNG/WebP ในโฟลเดอร์ของงานนี้', 'warn', 4000);
     else if (!todo.length) toast(`รูปทั้ง ${files.length} รูปประมวลผลครบแล้ว`, 'ok');
     else {
       toast(`พบรูปใหม่ ${todo.length} จาก ${files.length} รูป`);
+      dlStreak = 0; dlStatus = (t) => $('drv-msg').textContent = t;
       await runIndex(todo, 'drv',
-        async f => { const r = await fetch(driveMedia(f.id, key)); if (!r.ok) throw new Error(driveErr(r.status, await r.json().catch(() => ({})))); return r.blob(); },
-        async f => ({ name: f.name, driveId: f.id, event: folder }));
+        f => driveBlob(f, key),
+        async f => ({ name: f.name, driveId: f.id, event: folder }), skipped);
     }
   } catch (err) { toast(err.message, 'warn', 6000); }
+  dlStatus = null;
   show('drv-box', false); btn.disabled = false; show('btn-drive-stop', false);
 };
 $('btn-drive-stop').onclick = () => { stopFlag = true; $('drv-msg').textContent = 'กำลังหยุดหลังรูปปัจจุบัน...'; };
