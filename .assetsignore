@@ -1,0 +1,11 @@
+.git
+.gitignore
+.assetsignore
+wrangler.jsonc
+*.md
+tools
+huggingface
+models
+test_images
+.claude
+__pycache__
