@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>ค้นหารูปของฉัน | 9KIT Studio</title>
+<script>
+  // The site moved to Cloudflare. Old GitHub Pages links (and printed QR codes) forward there,
+  // keeping #e/<event> links. The admin page stays reachable on the old address so its
+  // browser-stored library can still be exported.
+  (function () {
+    var NEW_HOME = 'https://9kitphotos.kru9kit.workers.dev/';
+    if (location.hostname === 'krunew.github.io' && location.hash.indexOf('#admin') !== 0)
+      location.replace(NEW_HOME + location.search + location.hash);
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <style>

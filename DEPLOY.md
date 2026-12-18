@@ -81,6 +81,14 @@ window.APP_CONFIG = {
 3. **Settings ▶ Pages** ▶ Source: *Deploy from a branch* ▶ Branch: `main` / `(root)` ▶ Save
 4. รอ 1–2 นาที เว็บจะอยู่ที่ `https://<ชื่อผู้ใช้>.github.io/event-photos/`
 
+### ตอนนี้เว็บจริงอยู่บน Cloudflare
+- **เว็บจริง:** https://9kitphotos.kru9kit.workers.dev (Cloudflare Workers แบบไฟล์นิ่ง ฟรี ไม่จำกัดการเข้าชม)
+  - push ขึ้น GitHub repo `krunew/9kit-photos` แล้ว Cloudflare จะขึ้นเว็บให้เองภายในประมาณ 30 วินาที
+  - ตั้งค่าอยู่ใน `wrangler.jsonc` (ชื่อ Worker ต้องตรงกับชื่อโปรเจกต์ใน Cloudflare) ส่วนไฟล์ที่ไม่ขึ้นเว็บอยู่ใน `.assetsignore`
+- **ลิงก์เก่า** `krunew.github.io/9kit-photos` พาไปเว็บใหม่อัตโนมัติ (สคริปต์ต้น `index.html`) ยกเว้น `#admin` ซึ่งยังเปิดได้เพื่อส่งออกคลังเดิม
+- **API key** ต้องมีเว็บใหม่ใน Website restrictions: `https://9kitphotos.kru9kit.workers.dev/*` (กด Done ก่อน Save)
+- โมเดลจาก Hugging Face และรูปจาก Drive ต้องโหลดแบบไม่ส่ง Referer เพราะทั้งสองที่ปฏิเสธคำขอจาก `*.workers.dev` หรือจากเว็บที่ดึงรูปถี่
+
 ## ขั้นที่ 6 · ทุกครั้งที่มีรูปใหม่ (งานของแอดมิน)
 1. อัปโหลดรูปเข้า**โฟลเดอร์ของงานนั้น** (งานใหม่ = สร้างโฟลเดอร์ย่อยใหม่ในโฟลเดอร์หลัก)
 2. เปิดเว็บ ▶ ปุ่ม **แอดมิน** (มุมขวาบน) ▶ **โหลดรายชื่องาน** ▶ เลือกงาน ▶ **ซิงก์รูปของงานนี้**
