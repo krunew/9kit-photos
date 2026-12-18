@@ -23,7 +23,8 @@ let det = null, rec = null;
 async function getModel(url, label) {
   let cache = null;
   try { cache = await caches.open(CACHE_NAME); const hit = await cache.match(url); if (hit) return await hit.arrayBuffer(); } catch (_) {}
-  const res = await fetch(url);
+  // no Referer: Hugging Face rejects (no CORS headers) requests referred from *.workers.dev sites
+  const res = await fetch(url, { referrerPolicy: 'no-referrer', credentials: 'omit' });
   if (!res.ok) throw new Error(`โหลดโมเดลไม่ได้ ${url} (HTTP ${res.status})`);
   const total = +res.headers.get('content-length') || 0;
   const reader = res.body.getReader(), parts = []; let loaded = 0;
