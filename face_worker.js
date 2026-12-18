@@ -143,11 +143,13 @@ function align(rgba, w, h, kps) {
   return out;
 }
 
-async function embed({ id, w, h, buf, maxFaces }) {
+async function embed({ id, w, h, buf, maxFaces, detOnly }) {
   const rgba = new Uint8ClampedArray(buf);
   const { blob, scale } = detBlob(rgba, w, h);
   let faces = decode(await det.run({ [det.inputNames[0]]: new ort.Tensor('float32', blob, [1, 3, INPUT, INPUT]) }), scale);
   if (maxFaces) faces = faces.slice(0, maxFaces);
+  // detOnly: boxes + landmarks only (cheap) — used by the live camera to judge head pose every frame
+  if (detOnly) { postMessage({ type: 'result', id, faces }); return; }
   for (const f of faces) {
     const r = await rec.run({ [rec.inputNames[0]]: new ort.Tensor('float32', align(rgba, w, h, f.kps), [1, 3, 112, 112]) });
     const e = Float32Array.from(r[rec.outputNames[0]].data);
