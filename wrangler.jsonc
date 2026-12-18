@@ -1,9 +1,19 @@
 {
-  // Cloudflare Workers: serve this folder as a static site (no server code).
+  // Cloudflare Workers: serve this folder as a static site, plus worker.js for /api/* only
+  // (it downloads index.json / event.json from Drive for the browser; see worker.js).
   // "name" must match the project name in the Cloudflare dashboard.
   "name": "9kitphotos",
+  "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // the same public values as config.js (the API key only works from this site)
+  "vars": {
+    "DRIVE_FOLDER": "1VrPG9RyN_7dxqLB-xuZyY8_JIWDgPmmG",
+    "DRIVE_KEY": "AIzaSyBIIMFvZ7V-z_h5Nq5w1uLTObcrjVWYtD8",
+    "SITE_URL": "https://9kitphotos.kru9kit.workers.dev/"
   }
 }

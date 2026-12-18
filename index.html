@@ -638,6 +638,21 @@ async function driveList(folderId, key, onFolder) {
   return out;
 }
 const driveMedia = (id, key = drive.key) => `${DAPI}/${id}?alt=media&key=${key}&supportsAllDrives=true`;
+/**
+ * a .json file from Drive (index.json, event.json). It goes through this site's Worker (worker.js,
+ * /api/drive/<id>) first: Google refuses API downloads from some networks ("automated queries"), and
+ * the Worker also keeps a 5-minute copy. Where there is no Worker (localhost) it asks Drive directly.
+ */
+async function driveJsonFile(id) {
+  try {
+    const r = await fetch('/api/drive/' + encodeURIComponent(id), { cache: 'no-cache' });
+    if (r.ok && /json/.test(r.headers.get('content-type') || '')) return await r.json();
+    if (r.headers.get('x-drive-proxy')) console.warn('ตัวกลางโหลดไม่ได้', r.status, await r.text());
+  } catch (e) { console.warn('ตัวกลางโหลดไม่ได้', e); }
+  const r = await fetch(driveMedia(id), { cache: 'no-cache' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
 const driveThumb = (id, w) => `https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
 const driveThumb2 = (id, w) => `https://lh3.googleusercontent.com/d/${id}=w${w}`;   // fallback host
 /**
@@ -752,7 +767,7 @@ function eventMeta(evId) {
     const meta = files.find(x => x.name === 'event.json');
     if (meta) {
       try {
-        const r = await fetch(driveMedia(meta.id), { cache: 'no-cache' }), m = r.ok ? await r.json() : {};
+        const m = await driveJsonFile(meta.id);
         if (validId(m.cover)) out.cover = m.cover;
         if (m.threshold != null) out.threshold = clampTh(m.threshold);
         if (m.allowAdjust === false) out.allowAdjust = false;
@@ -794,7 +809,7 @@ function remoteIndex(evId) {
         const q = `'${evId}' in parents and name='index.json' and trashed=false`;
         const j = await driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${drive.key}&orderBy=modifiedTime desc&fields=files(id,modifiedTime)${ALL_DRIVES}`);
         if (!j.files || !j.files.length) return [];
-        url = driveMedia(j.files[0].id);      // newest index.json wins
+        return parseIndex(await driveJsonFile(j.files[0].id), `r:${evId}:`);   // newest index.json wins
       } else if (!singleEvent) return [];       // a fixed INDEX_URL only makes sense for a single event
       const r = await fetch(url, { cache: 'no-cache' });
       return r.ok ? parseIndex(await r.json(), `r:${evId}:`) : [];
