@@ -475,6 +475,16 @@
   </form>
 </div>
 
+<!-- iPhone/iPad: save to the Photos app through the share sheet -->
+<div class="modal" id="save-sheet" hidden>
+  <div class="box" style="text-align:center">
+    <h3 id="save-title">รูปพร้อมแล้ว</h3>
+    <p class="mute" style="margin:6px 0 16px">แตะปุ่มด้านล่าง แล้วเลือก <b>“บันทึกรูปภาพ”</b> (Save Image) รูปจะเข้าแอป<b>รูปภาพ</b>ทันที</p>
+    <button class="btn" id="save-go" style="width:100%;justify-content:center"><svg class="i"><use href="#i-dl"/></svg><span>บันทึกลงรูปภาพ</span></button>
+    <button class="btn line" id="save-cancel" style="width:100%;justify-content:center;margin-top:8px">ยกเลิก</button>
+  </div>
+</div>
+
 <div id="toasts" aria-live="polite"></div>
 
 <script src="config.js"></script>
@@ -1120,9 +1130,70 @@ $('btn-select-all').onclick = () => {
 $('dock-clear').onclick = () => { selected.clear(); renderResults(); };
 $('dock-dl').onclick = async () => {
   const items = view.filter(r => selected.has(r.p.id));
+  if (IS_IOS && canShareFiles()) return saveToPhotos(items.map(r => r.p));
   toast(`กำลังดาวน์โหลด ${items.length} รูป...`);
   for (const r of items) { await download(r.p); await sleep(300); }
 };
+
+/* ---- iPhone/iPad: a normal download lands in the Files app. The share sheet's "Save Image"
+   puts photos straight into the Photos app instead (the web cannot write to Photos directly). ---- */
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const SHARE_MAX = 20;          // photos per share sheet (memory on older iPhones)
+function canShareFiles() {
+  try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'], { type: 'image/jpeg' })], 'a.jpg', { type: 'image/jpeg' })] })); }
+  catch { return false; }
+}
+/** full-size photo as a Blob: Drive API original, else Drive's image host, else what we have locally */
+async function photoBlob(p) {
+  if (p.driveId) {
+    try { const r = await fetch(driveMedia(p.driveId)); if (r.ok) { const b = await r.blob(); if (b.size) return b; } } catch {}
+    const b = await imgFetch(`https://lh3.googleusercontent.com/d/${p.driveId}=s4096`);
+    if (b) return b;
+    throw new Error('โหลดรูปไม่ได้');
+  }
+  if (p.thumb && !p.url) return p.thumb;
+  const r = await fetch(photoSrc(p, true)); if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob();
+}
+async function photoFile(p) {
+  const b = await photoBlob(p), type = b.type && b.type.startsWith('image/') ? b.type : 'image/jpeg';
+  let name = (p.name || 'photo').replace(/[\\/:*?"<>|]/g, '_');
+  if (!/\.(jpe?g|png|webp|heic)$/i.test(name)) name += '.jpg';
+  return new File([b], name, { type });
+}
+let saveFiles = [];
+async function shareFiles(files) {
+  try { await navigator.share({ files }); return 'ok'; }
+  catch (e) { return e && e.name === 'AbortError' ? 'cancel' : e && e.name === 'NotAllowedError' ? 'gesture' : 'error'; }
+}
+async function saveToPhotos(ps) {
+  if (!ps.length) return;
+  if (ps.length > SHARE_MAX) { toast(`บันทึกได้ครั้งละ ${SHARE_MAX} รูป จะบันทึก ${SHARE_MAX} รูปแรกก่อน`, 'warn', 4000); ps = ps.slice(0, SHARE_MAX); }
+  toast(`กำลังเตรียม ${ps.length} รูป...`, '', 2000);
+  const files = []; let failed = 0;
+  for (const p of ps) { try { files.push(await photoFile(p)); } catch { failed++; } }
+  if (!files.length) return toast('โหลดรูปไม่สำเร็จ ลองใหม่อีกครั้ง', 'warn');
+  if (failed) toast(`โหลดไม่ได้ ${failed} รูป จะบันทึกเฉพาะที่โหลดได้`, 'warn', 3500);
+  if (!navigator.canShare({ files })) { for (const p of ps) { await download(p); await sleep(300); } return; }
+  // Safari only opens the share sheet straight from a tap; after the download wait it may refuse,
+  // so fall back to a one-tap "save" sheet
+  const r = await shareFiles(files);
+  if (r === 'ok') toast(`บันทึก ${files.length} รูปแล้ว`, 'ok');
+  else if (r === 'gesture' || r === 'error') {
+    saveFiles = files;
+    $('save-title').textContent = `${files.length} รูปพร้อมบันทึก`;
+    show('save-sheet');
+  }
+}
+$('save-go').onclick = async () => {
+  const files = saveFiles; show('save-sheet', false); saveFiles = [];
+  const r = await shareFiles(files);
+  if (r === 'ok') toast(`บันทึก ${files.length} รูปแล้ว`, 'ok');
+  else if (r !== 'cancel') toast('เปิดหน้าต่างบันทึกไม่ได้ ลองกดค้างที่รูปแล้วเลือก “บันทึกลงรูปภาพ”', 'warn', 5000);
+};
+$('save-cancel').onclick = () => { show('save-sheet', false); saveFiles = []; };
+if (IS_IOS && canShareFiles()) {
+  for (const el of [$('dock-dl').lastChild, $('lb-dl').querySelector('span')]) el.textContent = 'บันทึกลงรูปภาพ';
+}
 $('strict').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   [...$('strict').children].forEach(x => x.classList.toggle('on', x === b));
@@ -1156,7 +1227,7 @@ const lbStep = (d) => { lbIdx = (lbIdx + d + view.length) % view.length; renderL
 $('lb-close').onclick = closeLb;
 $('lb-prev').onclick = () => lbStep(-1);
 $('lb-next').onclick = () => lbStep(1);
-$('lb-dl').onclick = () => download(view[lbIdx].p);
+$('lb-dl').onclick = () => IS_IOS && canShareFiles() ? saveToPhotos([view[lbIdx].p]) : download(view[lbIdx].p);
 $('lb-sel').onclick = () => { toggleSel(view[lbIdx].p.id); renderLb(); renderResultsKeepScroll(); };
 function renderResultsKeepScroll() { const y = scrollY; renderResults(); scrollTo(0, y); }
 $('lb').addEventListener('click', (e) => { if (e.target.classList.contains('lb-stage')) closeLb(); });
