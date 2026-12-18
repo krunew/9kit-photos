@@ -587,7 +587,7 @@ function driveErr(status, j) {
   const m = (j && j.error && j.error.message) || '';
   if (/API key not valid/i.test(m)) return 'API key ไม่ถูกต้อง';
   if (/has not been used|is disabled/i.test(m)) return 'ยังไม่ได้เปิดใช้ Google Drive API ในโปรเจกต์ของ key นี้';
-  if (/referer|referrer/i.test(m)) return 'key นี้ถูกจำกัดโดเมน — เพิ่มโดเมนเว็บนี้ในการตั้งค่า key';
+  if (/referer|referrer|Permission denied on the service/i.test(m)) return `API key ยังไม่อนุญาตเว็บนี้ (${location.host}) — แอดมินต้องเพิ่ม https://${location.host}/* ในการตั้งค่า key (มีผลภายใน ~5 นาที)`;
   if (status === 404) return 'ไม่พบไฟล์/โฟลเดอร์ — ตรวจ ID และตั้งแชร์เป็น “ทุกคนที่มีลิงก์”';
   if (status === 403) return 'ไม่มีสิทธิ์เข้าถึง: ' + m;
   return m || 'HTTP ' + status;
