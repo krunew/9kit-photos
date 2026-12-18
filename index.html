@@ -760,16 +760,29 @@ async function loadEvents(force) {
   if (singleEvent) list.push({ id: drive.folder, name: CFG.EVENT_NAME || 'รูปในงาน', date: '' });   // older layout: photos straight in the main folder
   return events = list;
 }
-/** home-page order from the newest events.json in the main folder (written on the admin page): { order: [folderId, ...] } */
-async function savedOrder() {
-  try {
+/**
+ * home-page order from the newest events.json in the main folder (written on the admin page): { order: [folderId, ...] }.
+ * The event list never waits more than ORDER_WAIT_MS for it: when Google is slow or refuses the download
+ * ("automated queries"), the order this browser last saw is used instead.
+ */
+const ORDER_WAIT_MS = 1500, ORDER_KEY = 'events-order';
+function savedOrder() {
+  let last = [];
+  try { last = JSON.parse(localStorage.getItem(ORDER_KEY) || '[]'); } catch {}
+  const fresh = (async () => {
     const q = `'${drive.folder}' in parents and name='events.json' and trashed=false`;
     const j = await driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${drive.key}&orderBy=modifiedTime desc&pageSize=1&fields=files(id)${ALL_DRIVES}`);
-    if (!j.files || !j.files.length) return [];
-    const r = await fetch(driveMedia(j.files[0].id), { cache: 'no-cache' });
-    const o = r.ok ? (await r.json()).order : null;
-    return Array.isArray(o) ? o.filter(validId) : [];
-  } catch (e) { console.warn('events.json อ่านไม่ได้', e); return []; }
+    let o = [];
+    if (j.files && j.files.length) {
+      const r = await fetch(driveMedia(j.files[0].id), { cache: 'no-cache' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const v = (await r.json()).order;
+      o = Array.isArray(v) ? v.filter(validId) : [];
+    }
+    localStorage.setItem(ORDER_KEY, JSON.stringify(o));
+    return o;
+  })().catch(e => { console.warn('events.json อ่านไม่ได้', e); return last; });
+  return Promise.race([fresh, sleep(ORDER_WAIT_MS).then(() => last)]);
 }
 /** events in the saved order; folders the order doesn't know yet (made after it was saved) go on top, newest first */
 function sortByOrder(list, order) {
@@ -1420,6 +1433,7 @@ $('btn-ord-save').onclick = () => {
   const out = { format: 'events/1', order: ordIds, names: ordIds.map(id => byId.get(id).name) };
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })); a.download = 'events.json'; a.click();
   events = ordIds.map(id => byId.get(id)); drawOrder(true);
+  localStorage.setItem(ORDER_KEY, JSON.stringify(ordIds));
   toast('อัปโหลด events.json เข้าโฟลเดอร์หลักใน Drive (ไม่ใช่ในโฟลเดอร์งาน) แล้วหน้าแรกจะเรียงตามนี้', 'ok', 7000);
 };
 $('adm-event').onchange = () => { localStorage.setItem('admin-event', admEvent()); renderLibrary(); loadEventSettings(); };
