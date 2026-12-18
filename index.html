@@ -745,10 +745,11 @@ const metaCache = new Map();
 function eventMeta(evId) {
   if (!metaCache.has(evId)) metaCache.set(evId, (async () => {
     const out = { cover: null, threshold: DEFAULT_TH, allowAdjust: true, saved: false };
-    const q = `'${evId}' in parents and trashed=false and (name='event.json' or mimeType contains 'image/')`;
-    const j = await driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${drive.key}&orderBy=name&pageSize=100&fields=files(id,name,mimeType,modifiedTime)${ALL_DRIVES}`);
-    const files = j.files || [];
-    const meta = files.filter(x => x.name === 'event.json').sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || ''))[0];
+    // event.json and "cover*" images are asked for on their own: in one name-ordered page with all the
+    // images, an event with more than 100 photos would push event.json off the page (photos sort before "e")
+    const list = (q, order, size) => driveJson(`${DAPI}?q=${encodeURIComponent(`'${evId}' in parents and trashed=false and ${q}`)}&key=${drive.key}&orderBy=${order}&pageSize=${size}&fields=files(id,name,mimeType,modifiedTime)${ALL_DRIVES}`).then(j => j.files || []);
+    const files = await list(`(name='event.json' or (name contains 'cover' and mimeType contains 'image/'))`, 'modifiedTime desc', 50);
+    const meta = files.find(x => x.name === 'event.json');
     if (meta) {
       try {
         const r = await fetch(driveMedia(meta.id), { cache: 'no-cache' }), m = r.ok ? await r.json() : {};
@@ -758,7 +759,8 @@ function eventMeta(evId) {
         out.saved = true;
       } catch (e) { console.warn('event.json อ่านไม่ได้', e); }
     }
-    if (!out.cover) { const imgs = files.filter(x => x.mimeType.startsWith('image/')); out.cover = (imgs.find(x => /^cover/i.test(x.name)) || imgs[0] || {}).id || null; }
+    if (!out.cover) out.cover = (files.find(x => x.mimeType.startsWith('image/') && /^cover/i.test(x.name)) || {}).id || null;
+    if (!out.cover) out.cover = ((await list(`mimeType contains 'image/'`, 'name', 1))[0] || {}).id || null;
     return out;
   })().catch(() => { metaCache.delete(evId); return { cover: null, threshold: DEFAULT_TH, allowAdjust: true, saved: false }; }));
   return metaCache.get(evId);
