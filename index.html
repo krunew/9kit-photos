@@ -215,16 +215,6 @@
   .cover-grid img { width:100%; height:100%; object-fit:cover; display:block; }
   .cover-grid button.sel { outline:3px solid var(--acc); outline-offset:-3px; }
   .cover-grid button.sel::after { content:"✓"; position:absolute; top:4px; right:4px; width:22px; height:22px; border-radius:50%; background:var(--acc); color:#fff; font-size:13px; display:grid; place-items:center; }
-  .ord-list { list-style:none; margin:0 0 12px; padding:0; display:grid; grid-template-columns:minmax(0,1fr); gap:6px; }
-  .ord-list li { display:flex; align-items:center; gap:10px; padding:8px 8px 8px 12px; border:1px solid var(--line); border-radius:12px; background:#f8fafc; }
-  .ord-list li.moved { border-color:var(--acc); background:var(--acc-soft); }
-  .ord-list .n { font:600 14px Prompt; color:var(--mute); min-width:20px; }
-  .ord-list .t { flex:1; min-width:0; }
-  .ord-list .t b { display:block; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .ord-list .t span { font-size:12px; color:var(--mute); }
-  .ord-list button { width:36px; height:36px; border:1px solid var(--line); border-radius:10px; background:var(--card); cursor:pointer; font-size:16px; line-height:1; }
-  .ord-list button:disabled { opacity:.3; cursor:default; }
-  .date-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0 12px; }
   .field select { font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#f8fafc; width:100%; }
 
   footer { text-align:center; font-size:13px; color:var(--mute); padding:8px 16px 32px; }
@@ -379,16 +369,6 @@
       <details class="failbox" id="drv-fail" hidden><summary></summary><ul></ul><p>กด “ซิงก์รูปของงานนี้” อีกครั้งเพื่อลองเฉพาะรูปที่ยังไม่เข้า (รูปที่เข้าแล้วจะไม่ทำซ้ำ)</p></details>
       <div class="tip" style="background:var(--acc-soft);color:var(--acc-dark)"><svg class="i"><use href="#i-info"/></svg><span>ซิงก์เสร็จแล้ว กด <b>ส่งออก index.json</b> ด้านล่าง แล้วอัปโหลดไฟล์นั้นเข้า<b>โฟลเดอร์ของงานนั้น</b> คนที่เลือกงานนี้จะค้นเจอรูปใหม่ทันที (ระบบใช้ index.json ที่ใหม่ที่สุดในโฟลเดอร์เสมอ) · ลิงก์งานใช้ทำ QR ติดหน้างานได้ คนสแกนจะเข้างานนั้นตรง ๆ</span></div>
     </div>
-    <div class="card" id="ord-card" hidden>
-      <div class="card-h"><h2>ลำดับงานในหน้าแรก</h2><span class="pill" id="ord-dirty" hidden style="background:var(--warn-soft);color:#92400e">ยังไม่ได้บันทึก</span></div>
-      <p class="mute small" style="margin:-6px 0 12px">กดลูกศรเพื่อเลื่อนงานขึ้น/ลง งานบนสุดโชว์ก่อน · งานที่สร้างโฟลเดอร์ใหม่ทีหลังจะขึ้นบนสุดเองจนกว่าจะบันทึกลำดับใหม่</p>
-      <ol class="ord-list" id="ord-list"></ol>
-      <div class="row">
-        <button class="btn line" id="btn-ord-date">เรียงตามวันจัดงาน (ใหม่ → เก่า)</button>
-        <button class="btn" id="btn-ord-save"><svg class="i"><use href="#i-dl"/></svg>บันทึกลำดับ (events.json)</button>
-      </div>
-      <p class="mute small" style="margin:12px 0 0">กดบันทึกแล้วอัปโหลด <code>events.json</code> เข้า<b>โฟลเดอร์หลัก</b> (ที่มีโฟลเดอร์ของทุกงานอยู่ข้างใน ไม่ใช่ในโฟลเดอร์งาน) · ระบบใช้ไฟล์ที่ใหม่ที่สุด</p>
-    </div>
     <div class="card">
       <div class="card-h"><h2>ตั้งค่างาน <span class="mute" id="set-ev-name" style="font-weight:500"></span></h2><span class="pill" id="set-dirty" hidden style="background:var(--warn-soft);color:#92400e">ยังไม่ได้บันทึก</span></div>
       <h3 style="font-size:15px;margin:0 0 8px">รูปปก</h3>
@@ -417,16 +397,7 @@
         <span>ให้ผู้ใช้ปรับเองได้ (ปุ่ม กว้าง / ปกติ / แม่นยำ ในหน้าผลค้นหา · “ปกติ” = ค่าที่ตั้งไว้ข้างบน)</span>
       </label>
 
-      <h3 style="font-size:15px;margin:20px 0 4px">วันที่</h3>
-      <p class="mute small" style="margin:0 0 10px">โชว์ใต้ชื่องานในหน้าแรก · ถ้าไม่กรอกวันที่จัดงาน จะใช้วันที่สร้างโฟลเดอร์ · วันอัปเดตใส่เมื่อเพิ่มรูปชุดใหม่ ให้คนรู้ว่ามีรูปเพิ่ม</p>
-      <div class="date-row">
-        <div class="field"><label for="set-date">วันที่จัดงาน</label><input type="date" id="set-date"></div>
-        <div class="field"><label for="set-upd">วันอัปเดตรูป</label>
-          <div class="row" style="flex-wrap:nowrap;gap:8px"><input type="date" id="set-upd"><button class="btn line" type="button" id="set-upd-today" style="white-space:nowrap;padding:10px 14px">วันนี้</button></div>
-        </div>
-      </div>
-
-      <div class="row" style="margin-top:8px">
+      <div class="row" style="margin-top:16px">
         <button class="btn" id="btn-save-event"><svg class="i"><use href="#i-dl"/></svg>บันทึกการตั้งค่างาน (event.json)</button>
       </div>
       <p class="mute small" style="margin:12px 0 0">เว็บแก้ไฟล์ใน Drive เองไม่ได้ (key อ่านได้อย่างเดียว) กดบันทึกแล้วอัปโหลด <code>event.json</code> เข้าโฟลเดอร์ของงานนั้น (ทับไฟล์เดิมหรือมีหลายไฟล์ก็ได้ ระบบใช้ไฟล์ใหม่ที่สุด) · รูปปกตั้งได้อีกทางโดยเปลี่ยนชื่อรูปใน Drive ให้ขึ้นต้นด้วย <code>cover</code></p>
@@ -751,44 +722,11 @@ async function loadEvents(force) {
   }
   if (!drive.folder || !drive.key) throw new Error('ยังไม่ได้ตั้งค่าโฟลเดอร์ Drive');
   const q = `'${drive.folder}' in parents and mimeType='${FOLDER_MIME}' and trashed=false`;
-  const [j, order] = await Promise.all([
-    driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${drive.key}&orderBy=createdTime desc&pageSize=500&fields=files(id,name,createdTime)${ALL_DRIVES}`),
-    savedOrder(),
-  ]);
-  const list = sortByOrder((j.files || []).map(f => ({ id: f.id, name: f.name, date: f.createdTime })), order);
+  const j = await driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${drive.key}&orderBy=createdTime desc&pageSize=500&fields=files(id,name,createdTime)${ALL_DRIVES}`);
+  const list = (j.files || []).map(f => ({ id: f.id, name: f.name, date: f.createdTime }));
   singleEvent = !list.length;
   if (singleEvent) list.push({ id: drive.folder, name: CFG.EVENT_NAME || 'รูปในงาน', date: '' });   // older layout: photos straight in the main folder
   return events = list;
-}
-/**
- * home-page order from the newest events.json in the main folder (written on the admin page): { order: [folderId, ...] }.
- * The event list never waits more than ORDER_WAIT_MS for it: when Google is slow or refuses the download
- * ("automated queries"), the order this browser last saw is used instead.
- */
-const ORDER_WAIT_MS = 1500, ORDER_KEY = 'events-order';
-function savedOrder() {
-  let last = [];
-  try { last = JSON.parse(localStorage.getItem(ORDER_KEY) || '[]'); } catch {}
-  const fresh = (async () => {
-    const q = `'${drive.folder}' in parents and name='events.json' and trashed=false`;
-    const j = await driveJson(`${DAPI}?q=${encodeURIComponent(q)}&key=${drive.key}&orderBy=modifiedTime desc&pageSize=1&fields=files(id)${ALL_DRIVES}`);
-    let o = [];
-    if (j.files && j.files.length) {
-      const r = await fetch(driveMedia(j.files[0].id), { cache: 'no-cache' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const v = (await r.json()).order;
-      o = Array.isArray(v) ? v.filter(validId) : [];
-    }
-    localStorage.setItem(ORDER_KEY, JSON.stringify(o));
-    return o;
-  })().catch(e => { console.warn('events.json อ่านไม่ได้', e); return last; });
-  return Promise.race([fresh, sleep(ORDER_WAIT_MS).then(() => last)]);
-}
-/** events in the saved order; folders the order doesn't know yet (made after it was saved) go on top, newest first */
-function sortByOrder(list, order) {
-  const rank = new Map(order.map((id, i) => [id, i]));
-  return list.map((e, i) => [e, rank.has(e.id) ? rank.get(e.id) : -1, i])
-    .sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
 }
 async function eventById(id) {
   const ev = (events || []).find(e => e.id === id);
@@ -806,7 +744,7 @@ function clampTh(v) { v = +v; return Number.isFinite(v) ? Math.min(0.65, Math.ma
 const metaCache = new Map();
 function eventMeta(evId) {
   if (!metaCache.has(evId)) metaCache.set(evId, (async () => {
-    const out = { cover: null, threshold: DEFAULT_TH, allowAdjust: true, eventDate: '', updated: '', saved: false };
+    const out = { cover: null, threshold: DEFAULT_TH, allowAdjust: true, saved: false };
     // event.json and "cover*" images are asked for on their own: in one name-ordered page with all the
     // images, an event with more than 100 photos would push event.json off the page (photos sort before "e")
     const list = (q, order, size) => driveJson(`${DAPI}?q=${encodeURIComponent(`'${evId}' in parents and trashed=false and ${q}`)}&key=${drive.key}&orderBy=${order}&pageSize=${size}&fields=files(id,name,mimeType,modifiedTime)${ALL_DRIVES}`).then(j => j.files || []);
@@ -818,8 +756,6 @@ function eventMeta(evId) {
         if (validId(m.cover)) out.cover = m.cover;
         if (m.threshold != null) out.threshold = clampTh(m.threshold);
         if (m.allowAdjust === false) out.allowAdjust = false;
-        if (isDay(m.eventDate)) out.eventDate = m.eventDate;
-        if (isDay(m.updated)) out.updated = m.updated;
         out.saved = true;
       } catch (e) { console.warn('event.json อ่านไม่ได้', e); }
     }
@@ -829,6 +765,7 @@ function eventMeta(evId) {
   })().catch(() => { metaCache.delete(evId); return { cover: null, threshold: DEFAULT_TH, allowAdjust: true, saved: false }; }));
   return metaCache.get(evId);
 }
+const eventCover = async (ev) => (await eventMeta(ev.id)).cover;
 /** puts a Drive thumbnail into box once it has loaded; keeps the placeholder if it can't load */
 function fillCover(box, id, w = 640) {
   if (!id) { box.innerHTML = '<svg><use href="#i-img"/></svg>'; return; }
@@ -837,15 +774,7 @@ function fillCover(box, id, w = 640) {
   img.onload = () => box.replaceChildren(img);
   img.src = driveThumb(id, w);
 }
-const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
-// a bare "YYYY-MM-DD" is read as local midnight (new Date() would take it as UTC and can shift the day)
-const fmtDate = (d) => d ? new Date(isDay(d) ? d + 'T00:00' : d).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-const todayDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-/** "5 ธ.ค. 2569 · อัปเดต 18 ธ.ค. 2569": the event date set by the admin (else the folder's), plus the update date if any */
-function eventDateText(ev, m) {
-  const d = fmtDate((m && m.eventDate) || ev.date);
-  return m && m.updated ? (d ? d + ' · ' : '') + 'อัปเดต ' + fmtDate(m.updated) : d;
-}
+const fmtDate = (d) => d ? new Date(d).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
 /* ================= shared index: newest index.json inside the event folder ================= */
 function parseIndex(j, prefix) {
@@ -913,10 +842,9 @@ function drawEvents() {
     const b = document.createElement('button'); b.className = 'ev';
     b.innerHTML = '<div class="ev-cover"><svg><use href="#i-img"/></svg></div><div class="ev-body"><div><b></b><span></span></div><span class="go"><svg class="i"><use href="#i-r"/></svg></span></div>';
     b.querySelector('b').textContent = ev.name;
-    const when = b.querySelector('.ev-body span');
-    when.textContent = eventDateText(ev);
+    b.querySelector('.ev-body span').textContent = fmtDate(ev.date);
     b.onclick = () => location.hash = 'e/' + ev.id;
-    eventMeta(ev.id).then(m => { when.textContent = eventDateText(ev, m); if (m.cover) fillCover(b.querySelector('.ev-cover'), m.cover); });
+    eventCover(ev).then(id => id && fillCover(b.querySelector('.ev-cover'), id));
     box.append(b);
   }
   const empty = $('ev-empty');
@@ -1392,50 +1320,8 @@ async function fillAdminEvents(force) {
     if (list.some(e => e.id === keep)) sel.value = keep;
     if (singleEvent && list.length) toast('โฟลเดอร์หลักยังไม่มีโฟลเดอร์ย่อย จึงใช้ทั้งโฟลเดอร์เป็น 1 งาน', '', 4500);
   } catch (e) { toast(e.message, 'warn', 5000); }
-  renderLibrary(); loadEventSettings(); drawOrder(true);
+  renderLibrary(); loadEventSettings();
 }
-
-/* --- home-page order of the events: written to events.json for the admin to upload into the main folder --- */
-let ordIds = [];
-function drawOrder(reset) {
-  const list = events || [], byId = new Map(list.map(e => [e.id, e]));
-  show('ord-card', !singleEvent && list.length > 1);
-  if (reset) { ordIds = list.map(e => e.id); show('ord-dirty', false); }
-  const saved = list.map(e => e.id), box = $('ord-list');
-  box.innerHTML = '';
-  ordIds.forEach((id, i) => {
-    const ev = byId.get(id); if (!ev) return;
-    const li = document.createElement('li'); li.className = saved[i] !== id ? 'moved' : '';
-    li.innerHTML = `<span class="n">${i + 1}</span><span class="t"><b></b><span></span></span><button type="button" aria-label="เลื่อนขึ้น">↑</button><button type="button" aria-label="เลื่อนลง">↓</button>`;
-    li.querySelector('b').textContent = ev.name;
-    const when = li.querySelector('.t span'); when.textContent = eventDateText(ev);
-    eventMeta(id).then(m => { when.textContent = eventDateText(ev, m); });
-    const [up, down] = li.querySelectorAll('button');
-    up.disabled = i === 0; down.disabled = i === ordIds.length - 1;
-    up.onclick = () => moveOrder(i, -1); down.onclick = () => moveOrder(i, 1);
-    box.append(li);
-  });
-}
-function moveOrder(i, d) {
-  [ordIds[i], ordIds[i + d]] = [ordIds[i + d], ordIds[i]];
-  show('ord-dirty'); drawOrder();
-  const btn = $('ord-list').children[i + d].querySelectorAll('button')[d < 0 ? 0 : 1];
-  if (!btn.disabled) btn.focus();
-}
-$('btn-ord-date').onclick = async () => {
-  const byId = new Map((events || []).map(e => [e.id, e]));
-  const day = new Map(await Promise.all(ordIds.map(async id => [id, (await eventMeta(id)).eventDate || (byId.get(id).date || '').slice(0, 10)])));
-  ordIds.sort((a, b) => day.get(b).localeCompare(day.get(a)));
-  show('ord-dirty'); drawOrder();
-};
-$('btn-ord-save').onclick = () => {
-  const byId = new Map((events || []).map(e => [e.id, e]));
-  const out = { format: 'events/1', order: ordIds, names: ordIds.map(id => byId.get(id).name) };
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })); a.download = 'events.json'; a.click();
-  events = ordIds.map(id => byId.get(id)); drawOrder(true);
-  localStorage.setItem(ORDER_KEY, JSON.stringify(ordIds));
-  toast('อัปโหลด events.json เข้าโฟลเดอร์หลักใน Drive (ไม่ใช่ในโฟลเดอร์งาน) แล้วหน้าแรกจะเรียงตามนี้', 'ok', 7000);
-};
 $('adm-event').onchange = () => { localStorage.setItem('admin-event', admEvent()); renderLibrary(); loadEventSettings(); };
 
 /* --- event settings (cover + search accuracy): written to event.json for the admin to upload into the event folder --- */
@@ -1453,7 +1339,6 @@ function drawEventSettings() {
   $('set-th').value = v; $('set-th-v').textContent = v.toFixed(2); $('set-th-hint').textContent = thHint(v);
   [...$('set-preset').children].forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.v - v) < 0.005));
   $('set-adjust').checked = evSet.allowAdjust;
-  $('set-date').value = evSet.eventDate || ''; $('set-upd').value = evSet.updated || '';
 }
 async function loadEventSettings() {
   show('cover-grid', false); show('cover-box', false); setDirty(false);
@@ -1465,12 +1350,9 @@ async function loadEventSettings() {
   if (!ev) return fillCover($('cover-prev'), null);
   const m = await eventMeta(ev);
   if (ev !== admEvent()) return;
-  evSet = { cover: m.cover, threshold: m.threshold, allowAdjust: m.allowAdjust, eventDate: m.eventDate || '', updated: m.updated || '' };
+  evSet = { cover: m.cover, threshold: m.threshold, allowAdjust: m.allowAdjust };
   drawEventSettings(); fillCover($('cover-prev'), m.cover);
 }
-$('set-date').onchange = () => { evSet.eventDate = isDay($('set-date').value) ? $('set-date').value : ''; setDirty(true); };
-$('set-upd').onchange = () => { evSet.updated = isDay($('set-upd').value) ? $('set-upd').value : ''; setDirty(true); };
-$('set-upd-today').onclick = () => { evSet.updated = todayDay(); $('set-upd').value = evSet.updated; setDirty(true); };
 $('set-th').oninput = () => { evSet.threshold = clampTh($('set-th').value); drawEventSettings(); setDirty(true); };
 $('set-preset').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; evSet.threshold = +b.dataset.v; drawEventSettings(); setDirty(true); };
 $('set-adjust').onchange = () => { evSet.allowAdjust = $('set-adjust').checked; setDirty(true); };
@@ -1503,8 +1385,7 @@ $('btn-pick-cover').onclick = async () => {
 };
 $('btn-save-event').onclick = () => {
   if (!needAdmEvent()) return;
-  const out = { format: 'event/1', name: admEventName(), cover: evSet.cover || undefined, threshold: +evSet.threshold.toFixed(2), allowAdjust: evSet.allowAdjust,
-    eventDate: evSet.eventDate || undefined, updated: evSet.updated || undefined };
+  const out = { format: 'event/1', name: admEventName(), cover: evSet.cover || undefined, threshold: +evSet.threshold.toFixed(2), allowAdjust: evSet.allowAdjust };
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })); a.download = 'event.json'; a.click();
   metaCache.delete(admEvent()); setDirty(false);
   toast(`อัปโหลด event.json เข้าโฟลเดอร์ “${admEventName()}” ใน Drive แล้วหน้าเว็บจะใช้ค่าใหม่ทันที`, 'ok', 7000);
