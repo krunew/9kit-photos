@@ -187,7 +187,7 @@
   .stat span { font-size:13px; color:var(--mute); }
 
   /* usage numbers */
-  .visits { display:inline-flex; flex-wrap:wrap; justify-content:center; gap:2px 14px; margin-top:14px; font-size:14px; color:var(--mute); }
+  .visits { display:flex; flex-wrap:wrap; justify-content:center; gap:2px 14px; margin-bottom:6px; font-size:14px; color:var(--mute); }
   .visits b { color:var(--ink); font:600 15px "Prompt"; }
   .stat.four { grid-template-columns:repeat(4,1fr); }
   .chart { position:relative; margin:4px 0 18px; }
@@ -302,7 +302,6 @@
     <div class="hero">
       <h1>เลือกงานที่คุณไปร่วม</h1>
       <p>เลือกงานหรือกิจกรรมก่อน แล้วถ่ายรูปหน้าตัวเอง ระบบจะค้นเฉพาะรูปในงานนั้น เร็วและแม่นกว่า</p>
-      <div class="visits" id="visits" hidden><span>เข้าใช้งานวันนี้ <b id="v-today"></b> คน</span><span>เดือนนี้ <b id="v-month"></b> คน</span></div>
     </div>
     <label class="ev-search" id="ev-search" hidden><svg class="i mute"><use href="#i-search"/></svg><input id="ev-q" type="search" placeholder="พิมพ์ชื่องานเพื่อค้นหา" autocomplete="off"></label>
     <div class="events" id="events"></div>
@@ -477,7 +476,7 @@
     </div>
   </section>
 </main>
-<footer>ประมวลผลใบหน้าบนเครื่องของคุณ · ไม่มีการเก็บรูปหน้า · <a href="#" id="link-privacy" style="color:inherit">นโยบายความเป็นส่วนตัว</a></footer>
+<footer><div class="visits" id="visits" hidden><span>เข้าใช้งานวันนี้ <b id="v-today"></b> คน</span><span>เดือนนี้ <b id="v-month"></b> คน</span></div>ประมวลผลใบหน้าบนเครื่องของคุณ · ไม่มีการเก็บรูปหน้า · <a href="#" id="link-privacy" style="color:inherit">นโยบายความเป็นส่วนตัว</a></footer>
 
 <!-- selection dock -->
 <div class="dock" id="dock" hidden>
@@ -1721,8 +1720,8 @@ function route() {
   show('view-home', v === 'home'); show('view-search', v === 'search'); show('view-admin', v === 'admin');
   show('nav-admin', v !== 'admin'); show('nav-search', v === 'admin');
   if (v !== 'search') { if (stream) closeCam(); closeLb(); $('event-name').textContent = SITE_SUB; document.title = 'ค้นหารูปของฉัน | 9KIT Studio'; }
-  if (v !== 'admin') { count('visit'); count('month'); }
-  if (v === 'home') { renderHome(); showVisits(); }
+  if (v !== 'admin') { count('visit'); count('month'); showVisits(); }
+  if (v === 'home') renderHome();
   if (v === 'search') { enterEvent(m[1]); if (currentEvent && currentEvent.name) $('event-name').textContent = currentEvent.name; }
   if (v === 'admin') { localStorage.setItem(NO_COUNT, '1'); fillAdminEvents(); loadReport(); }
   updateDock(); scrollTo(0, 0);
