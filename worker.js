@@ -78,9 +78,16 @@ async function driveJson(id, env, ctx) {
 const RELIST_S = 20;
 let jsonFiles = { at: 0, ids: new Set() };
 async function inPhotoFolder(id, env) {
-  if (jsonFiles.ids.has(id) && Date.now() - jsonFiles.at < FOLDERS_S * 1000) return true;
-  if (Date.now() - jsonFiles.at < RELIST_S * 1000) return false;
-  jsonFiles.at = Date.now();
+  const age = Date.now() - jsonFiles.at;
+  if (jsonFiles.ids.has(id) && age < FOLDERS_S * 1000) return true;
+  if (age < RELIST_S * 1000) return false;
+  // requests arriving while there is no list yet each read it themselves: refusing them would lose files,
+  // and waiting on another request's promise could hang if that visitor leaves
+  const ids = await listJsonFiles(env);
+  jsonFiles = { at: Date.now(), ids };
+  return ids.has(id);
+}
+async function listJsonFiles(env) {
   const list = async (q) => {
     const out = [];
     let page = '';
@@ -100,8 +107,7 @@ async function inPhotoFolder(id, env) {
     const found = await Promise.all(folders.slice(i, i + 8).map(f => list(`'${f}' in parents and name contains '.json' and trashed=false`)));
     found.flat().forEach(x => ids.add(x));
   }
-  jsonFiles = { at: Date.now(), ids };
-  return ids.has(id);
+  return ids;
 }
 
 /** the API key only allows this site, so the request says it comes from this site */
