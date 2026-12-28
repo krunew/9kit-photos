@@ -1,5 +1,5 @@
 /**
- * Cloudflare Worker: serves the static site, plus one small route
+ * Cloudflare Worker: serves the static site, plus a few small routes
  *
  *   GET /api/drive/<fileId>   →  the .json file (index.json, event.json) from the photo Drive folder
  *
@@ -9,7 +9,17 @@
  *
  * Only .json files inside the main folder or one of its event folders are served, so this cannot be
  * used to fetch anything else from Drive. Settings come from "vars" in wrangler.jsonc.
+ *
+ *   POST /api/stats           →  add to the usage counters
+ *   GET  /api/stats           →  { today, month } visitors, shown on the home page
+ *   GET  /api/stats/report    →  daily and monthly numbers per event, shown on the admin page
+ *
+ * Only totals are stored (day, event, kind, count): no IP address, device id or anything about a person.
+ * The browser itself remembers that it was already counted today / this month (see "usage counters" in
+ * index.html). The report is not password protected, because the admin login runs in the browser only.
  */
+import { DurableObject } from 'cloudflare:workers';
+
 const DAPI = 'https://www.googleapis.com/drive/v3/files';
 const CACHE_S = 300;                 // copy of a file kept this long
 const FOLDERS_S = 600;               // list of allowed .json files kept this long
@@ -23,6 +33,10 @@ export default {
     const url = new URL(req.url);
     const m = url.pathname.match(/^\/api\/drive\/([\w-]{10,100})$/);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (/^\/api\/stats(\/report)?$/.test(url.pathname)) {
+      try { return await stats(req, url, env); }
+      catch (e) { return fail(503, String(e && e.message || e)); }
+    }
     if (!m) return fail(404, 'not found');
     if (req.method !== 'GET') return fail(405, 'GET only');
     try { return await driveJson(m[1], env, ctx); }
@@ -101,3 +115,80 @@ const ok = (body, from) => new Response(body, {
 const fail = (status, msg) => new Response(JSON.stringify({ error: msg }), {
   status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-drive-proxy': 'error' },
 });
+
+/* ================= usage counters ================= */
+// visit: people that day · month: people that month · open/search/save: people per event that day ·
+// photos: photos downloaded
+const KINDS = ['visit', 'month', 'open', 'search', 'save', 'photos'];
+const PER_EVENT = ['open', 'search', 'save', 'photos'];
+const MAX_EVENTS_DAY = 200;                      // made-up event ids cannot fill the table
+const thaiDay = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const json = (o) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+let summary = { until: 0, body: null };          // home page numbers, per isolate
+
+async function stats(req, url, env) {
+  const db = env.STATS.get(env.STATS.idFromName('main'));
+  if (url.pathname.endsWith('/report')) {
+    if (req.method !== 'GET') return fail(405, 'GET only');
+    return json(await db.report());
+  }
+  if (req.method === 'GET') {
+    if (summary.until < Date.now()) summary = { body: await db.summary(), until: Date.now() + 30e3 };
+    return json(summary.body);
+  }
+  if (req.method !== 'POST') return fail(405, 'GET or POST');
+  if (req.headers.get('origin') !== url.origin) return fail(403, 'same site only');
+  const text = await req.text();
+  let j = null;
+  if (text.length <= 2000) try { j = JSON.parse(text); } catch {}
+  if (!j || !Array.isArray(j.hits)) return fail(400, 'bad request');
+  const hits = j.hits.slice(0, 10).filter(h => h && KINDS.includes(h.k)).map(h => ({
+    k: h.k,
+    e: PER_EVENT.includes(h.k) && /^[\w-]{10,60}$/.test(h.e) ? h.e : '',
+    n: h.k === 'photos' ? Math.min(500, Math.max(1, Math.floor(+h.n) || 1)) : 1,
+  })).filter(h => h.e || !PER_EVENT.includes(h.k));
+  if (hits.length) await db.add(hits);
+  if (hits.some(h => h.k === 'visit')) summary.until = 0;
+  return json({ ok: true });
+}
+
+export class Stats extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS counts (
+      day TEXT, event TEXT, kind TEXT, n INTEGER NOT NULL, at INTEGER NOT NULL,
+      PRIMARY KEY (day, event, kind)) WITHOUT ROWID`);     // day is YYYY-MM for kind "month"
+  }
+  add(hits) {
+    const day = thaiDay(), now = Date.now();
+    for (const h of hits) {
+      if (h.e) {
+        const evs = this.sql.exec('SELECT DISTINCT event FROM counts WHERE day = ?', day).toArray().map(r => r.event);
+        if (evs.length >= MAX_EVENTS_DAY && !evs.includes(h.e)) continue;
+      }
+      this.sql.exec(`INSERT INTO counts VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT (day, event, kind) DO UPDATE SET n = n + excluded.n, at = excluded.at`,
+        h.k === 'month' ? day.slice(0, 7) : day, h.e, h.k, h.n, now);
+    }
+  }
+  summary() {
+    const day = thaiDay();
+    const get = (d, k) => (this.sql.exec(`SELECT n FROM counts WHERE day = ? AND event = '' AND kind = ?`, d, k).toArray()[0] || { n: 0 }).n;
+    return { today: get(day, 'visit'), month: get(day.slice(0, 7), 'month') };
+  }
+  /** last 31 days by day and event, last 12 months by month and event */
+  report() {
+    const day = thaiDay(), [y, m] = day.split('-').map(Number);
+    const from = new Date(Date.parse(day) - 30 * 864e5).toISOString().slice(0, 10);
+    const fromMonth = new Date(Date.UTC(y, m - 12, 1)).toISOString().slice(0, 7);
+    const all = (q, ...a) => this.sql.exec(q, ...a).toArray();
+    return {
+      day,
+      last: all('SELECT MAX(at) AS t FROM counts')[0].t,
+      since: all(`SELECT MIN(day) AS d FROM counts WHERE kind <> 'month'`)[0].d,
+      days: all(`SELECT day AS d, event AS e, kind AS k, n FROM counts WHERE day >= ? AND kind <> 'month'`, from),
+      months: all(`SELECT substr(day, 1, 7) AS d, event AS e, kind AS k, SUM(n) AS n FROM counts WHERE day >= ? GROUP BY 1, 2, 3`, fromMonth),
+    };
+  }
+}

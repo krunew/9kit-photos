@@ -10,6 +10,9 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
+  // usage counters (class Stats in worker.js). Do not rename or remove: the stored numbers belong to it.
+  "durable_objects": { "bindings": [{ "name": "STATS", "class_name": "Stats" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Stats"] }],
   // the same public values as config.js (the API key only works from this site)
   "vars": {
     "DRIVE_FOLDER": "1VrPG9RyN_7dxqLB-xuZyY8_JIWDgPmmG",
